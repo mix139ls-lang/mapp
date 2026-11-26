@@ -1,20 +1,64 @@
 import { router } from 'expo-router';
-import { FlatList, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { routesData } from '../data/routes';
+import {
+  ActivityIndicator,
+  FlatList,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
+import type { AppRoute } from '../data/routes'; // Путь к вашим типам
+import { useRoutes } from '../hooks/useRoutes'; // Путь к вашим хукам
 
 export default function RoutesListScreen() {
-  const renderItem = ({ item }: { item: typeof routesData[0] }) => (
+  // Вызываем хук. Он вернет данные, состояния и функцию для принудительного обновления
+  const { 
+    data: routes, 
+    isLoading, 
+    isError, 
+    error, 
+    refetch 
+  } = useRoutes();
+
+  // 1. Состояние загрузки
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#007AFF" />
+          <Text style={styles.loadingText}>Загрузка маршрутов...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // 2. Состояние ошибки
+  if (isError) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>Ошибка: {error?.message}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+            <Text style={styles.retryButtonText}>Повторить попытку</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // 3. Успешная загрузка данных
+  const renderItem = ({ item }: { item: AppRoute }) => (
     <TouchableOpacity 
       style={styles.card}
-      onPress={() => {
-        // Переход на экран карты с передачей ID в параметрах URL
-        console.log('press', item);
-        router.push(`/map/${item.id}`);
-      }}
+      activeOpacity={0.7}
+      onPress={() => router.push(`/map/${item.id}`)}
     >
       <Text style={styles.routeName}>{item.name}</Text>
       <Text style={styles.routeDesc}>{item.description}</Text>
-      <Text style={styles.pointsCount}>Точек в маршруте: {item.points.length}</Text>
+      <Text style={styles.pointsCount}>
+        Точек в маршруте: {item.points.length}
+      </Text>
     </TouchableOpacity>
   );
 
@@ -23,11 +67,16 @@ export default function RoutesListScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>🗺 Мои маршруты</Text>
       </View>
+      
       <FlatList
-        data={routesData}
+        data={routes || []} // Защитное приведение к пустому массиву для TypeScript
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
+        // Бонус: Pull-to-refresh (обновление свайпом вниз)
+        refreshing={isLoading} 
+        onRefresh={refetch}
+        showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
   );
@@ -35,6 +84,20 @@ export default function RoutesListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  
+  // Стили загрузки и ошибки
+  loadingText: { marginTop: 12, fontSize: 16, color: '#666' },
+  errorText: { fontSize: 16, color: '#ff3b30', textAlign: 'center', marginBottom: 16 },
+  retryButton: { 
+    backgroundColor: '#007AFF', 
+    paddingHorizontal: 20, 
+    paddingVertical: 10, 
+    borderRadius: 8 
+  },
+  retryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+
+  // Стили списка (ваши исходные, слегка дополненные)
   header: { padding: 20, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e0e0e0' },
   headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#333' },
   list: { padding: 16 },

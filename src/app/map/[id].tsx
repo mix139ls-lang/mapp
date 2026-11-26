@@ -3,20 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { getRouteById, type RoutePoint } from '../../data/routes';
-//import { styles } from '../styles/map';
+import { useRouteById } from '../../hooks/useRoutes'; // Импортируем новый хук
 import { generateMapHtml } from './../components/mapHtml';
 
 const YANDEX_API_KEY = '7f02d397-4c4b-4981-bf67-2a8c87129e61';
-const PROXIMITY_THRESHOLD_METERS = 50; // Радиус срабатывания в метрах (можно менять)
+const PROXIMITY_THRESHOLD_METERS = 50;
 
-
-
-
-
-// 📏 Функция расчета расстояния между двумя точками в метрах (Формула гаверсинуса)
+// 📏 Функция расчета расстояния (без изменений)
 const getDistanceInMeters = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-  const R = 6371000; // Радиус Земли в метрах
+  const R = 6371000;
   const dLat = (lat2 - lat1) * (Math.PI / 180);
   const dLon = (lon2 - lon1) * (Math.PI / 180);
   const a =
@@ -31,16 +26,26 @@ const getDistanceInMeters = (lat1: number, lon1: number, lat2: number, lon2: num
 
 export default function MapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const route = getRouteById(id || '');
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   
+  // 1. Используем хук React Query вместо синхронного getRouteById
+  const { 
+    data: route, 
+    isLoading: isRouteLoading, 
+    isError, 
+    error 
+  } = useRouteById(id);
+
+  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const webViewRef = useRef<WebView>(null);
   
-  // 🛡️ Храним ID точек, которые уже были "достигнуты", чтобы не спамить
+  // 🛡️ Храним уникальные ключи точек, которые уже были "достигнуты"
+  // Используем Set для быстрого поиска O(1)
   const visitedPointsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    // Если маршрут еще не загрузился, не запускаем геолокацию
+    if (!route) return;
+
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -51,13 +56,13 @@ export default function MapScreen() {
       const subscription = await Location.watchPositionAsync(
         {
           accuracy: Location.Accuracy.High,
-          distanceInterval: 5, // Проверять каждые 5 метров
+          distanceInterval: 5,
         },
         (location) => {
           const { latitude, longitude } = location.coords;
           setCurrentLocation({ latitude, longitude });
 
-          // 1. Передаем координаты в WebView для отрисовки маркера
+          // 1. Передаем координаты в WebView
           if (webViewRef.current) {
             webViewRef.current.injectJavaScript(`
               window.updateUserPosition(${latitude}, ${longitude});
@@ -65,45 +70,61 @@ export default function MapScreen() {
             `);
           }
 
-          // 2. ПРОВЕРКА БЛИЗОСТИ К ТОЧКАМ МАРШРУТА
-          if (route) {
-            route.points.forEach((point: RoutePoint, index: number) => {
-              // Уникальный идентификатор точки (detailId или индекс)
-              const pointId = point.detailId || `point_${index}`;
+          // 2. ПРОВЕРКА БЛИЗОСТИ К ТОЧКАМ
+          route.points.forEach((point, index) => {
+            // НОВЫЙ КЛЮЧ: используем title или координаты, так как detailId удален
+            const pointKey = `${point.lat}_${point.lon}`; 
 
-              // Если точку уже "посетили", пропускаем (защита от спама)
-              if (visitedPointsRef.current.has(pointId)) {
-                return;
-              }
+            if (visitedPointsRef.current.has(pointKey)) {
+              return;
+            }
 
-              const distance = getDistanceInMeters(latitude, longitude, point.lat, point.lon);
+            const distance = getDistanceInMeters(latitude, longitude, point.lat, point.lon);
 
-              if (distance <= PROXIMITY_THRESHOLD_METERS) {
-                console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.title}"`);
-                console.log(`   Дистанция: ${Math.round(distance)} м`);
-                console.log(`   Описание: ${point.description}`);
-                
-                // 👉 ЗДЕСЬ БУДЕТ ВЫЗОВ ОЗВУЧКИ ИЛИ ДРУГОЙ ЛОГИКИ
-                // Например: play({ id: pointId, title: point.title, text: point.description })
+            if (distance <= PROXIMITY_THRESHOLD_METERS) {
+              console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.title}"`);
+              console.log(`   Дистанция: ${Math.round(distance)} м`);
+              
+              // 👉 ЗДЕСЬ БУДЕТ ВЫЗОВ ОЗВУЧКИ
+              // if (point.detail?.audioUrl) { playAudio(point.detail.audioUrl); }
 
-                // Помечаем точку как посещенную
-                visitedPointsRef.current.add(pointId);
-              }
-            });
-          }
+              visitedPointsRef.current.add(pointKey);
+
+              // Опционально: автоматически открывать детали при приближении
+              // if (point.detail) {
+              //   router.push(`/detail/${id}?pointIndex=${index}`);
+              // }
+            }
+          });
         }
       );
 
       return () => {
         subscription.remove();
-        // Опционально: очистить посещенные точки при выходе с экрана, 
-        // чтобы при следующем заходе этого же маршрута сработало снова
-        // visitedPointsRef.current.clear(); 
       };
     })();
-  }, [route]);
+  }, [route, id]); // Зависимости: запускаем эффект, когда route загружен
 
-  if (!route) return null;
+  // 2. Обработка состояний загрузки и ошибок от React Query
+  if (isRouteLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Загрузка маршрута...</Text>
+      </View>
+    );
+  }
+
+  if (isError || !route) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.errorText}>Ошибка: {error?.message || 'Маршрут не найден'}</Text>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Text style={styles.backButtonText}>← Назад</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   const htmlContent = generateMapHtml(YANDEX_API_KEY, route);
 
@@ -111,15 +132,14 @@ export default function MapScreen() {
     try {
       const data = JSON.parse(event.nativeEvent.data);
       
-      // 🚀 Логи из WebView теперь видны в терминале Expo
-      if (data.type === 'LOG') {
-        console.log('🌐 [WebView]:', data.data);
-      } else if (data.type === 'ERROR') {
-        console.error('🌐 [WebView ERROR]:', data.data);
-      } else if (data.type === 'WARN') {
-        console.warn('🌐 [WebView WARN]:', data.data);
-      } else if (data.type === 'OPEN_DETAIL') {
-        router.push(`/detail/${data.id}`);
+      if (data.type === 'LOG') console.log('🌐 [WebView]:', data.data);
+      else if (data.type === 'ERROR') console.error('🌐 [WebView ERROR]:', data.data);
+      else if (data.type === 'WARN') console.warn('🌐 [WebView WARN]:', data.data);
+      else if (data.type === 'OPEN_DETAIL') {
+        // ВАЖНО: Теперь WebView должен передавать index или title точки, а не detailId
+        // Пример: router.push(`/detail/${id}?pointIndex=${data.index}`);
+        console.log('Открыть детали для точки:', data);
+        router.push(`/detail/${id}?pointIndex=${data.index}`);
       }
     } catch (e) {
       console.log('🌐 [WebView RAW]:', event.nativeEvent.data);
@@ -136,12 +156,11 @@ export default function MapScreen() {
         domStorageEnabled={true}
         startInLoadingState={true}
         renderLoading={() => (
-          <View style={styles.loadingContainer}>
+          <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color="#007AFF" />
             <Text style={styles.loadingText}>Загрузка карты...</Text>
           </View>
         )}
-        onLoadEnd={() => setIsLoading(false)}
         onMessage={handleMessage}
       />
       
@@ -165,9 +184,10 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
   map: { flex: 1 },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
   loadingText: { marginTop: 10, fontSize: 16, color: '#666' },
+  errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginBottom: 20 },
   backButton: {
     position: 'absolute',
     top: 50,
