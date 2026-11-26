@@ -1,15 +1,48 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getDetailInfo } from '../../data/routes';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useRouteById } from '../../hooks/useRoutes';
 import { PlayerBar } from './../components/PlayerBar';
 import { usePlayer } from './../components/PlayerContext';
 
 export default function DetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const info = getDetailInfo(id || '');
+  const { id, pointIndex } = useLocalSearchParams<{ id: string; pointIndex: string }>();
+  
+  const { data: route, isLoading, isError, error } = useRouteById(id);
+
   const { play, currentId, isPlaying, mode } = usePlayer();
 
+  console.log('DetailScreen', route, id, pointIndex);
+
   const active = currentId === id && isPlaying;
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Загрузка деталей...</Text>
+      </View>
+    );
+  }
+
+  if (isError || !route) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Ошибка: {error?.message || 'Данные не найдены'}</Text>
+      </View>
+    );
+  }
+
+  const index = parseInt(pointIndex, 10);
+  const point = route.points[index];
+  const info = point?.detail;
+  console.log('DetailScreen info', JSON.stringify(info));
+
+  if (!info || !point) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Информация о точке отсутствует</Text>
+      </View>
+    );
+  }
 
   const onListen = () =>
     play({
@@ -80,4 +113,6 @@ const styles = StyleSheet.create({
   listenBtnActive: { backgroundColor: '#FF3B30' },
   listenText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   hint: { marginTop: 10, fontSize: 12, color: '#888', textAlign: 'center' },
+  loadingText: { marginTop: 10, fontSize: 16, color: '#666', textAlign: 'center' },
+  errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginTop: 20 },
 });

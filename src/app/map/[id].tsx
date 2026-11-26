@@ -133,6 +133,7 @@ export default function MapScreen() {
       const data = JSON.parse(event.nativeEvent.data);
       
       if (data.type === 'LOG') console.log('🌐 [WebView]:', data.data);
+      else if (data.type === 'CONSOLE_LOG') console.log('🌐 [WebView CONSOLE_LOG]:', data.data);
       else if (data.type === 'ERROR') console.error('🌐 [WebView ERROR]:', data.data);
       else if (data.type === 'WARN') console.warn('🌐 [WebView WARN]:', data.data);
       else if (data.type === 'OPEN_DETAIL') {
@@ -141,6 +142,7 @@ export default function MapScreen() {
         console.log('Открыть детали для точки:', data);
         router.push(`/detail/${id}?pointIndex=${data.index}`);
       }
+      
     } catch (e) {
       console.log('🌐 [WebView RAW]:', event.nativeEvent.data);
     }

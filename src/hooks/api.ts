@@ -8,7 +8,7 @@ export interface ApiError {
 }
 
 export const api = axios.create({
-  baseURL: 'https://api.yourdomain.com/v1', // Замените на ваш реальный URL
+  baseURL: 'https://visotatour.ru/ajax', // Замените на ваш реальный URL
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
@@ -53,3 +53,5 @@ export const tokenStorage = {
   get: () => SecureStore.getItemAsync('auth_token'),
   remove: () => SecureStore.deleteItemAsync('auth_token'),
 };
+
+

@@ -5,6 +5,7 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
   const initMapFunc = `
     function initMap() {
       console.log('✅ Яндекс API загружен');
+      console.log('✅ routeData:', JSON.stringify(routeData));
 
       map = new ymaps.Map("map", {
         center: [routeData.points[0].lat, routeData.points[0].lon],
@@ -43,111 +44,144 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
     }
   `;
 
+
+
+
   const buildRouteFunc = `
-    function buildRoute() {
-      const coords = routeData.points.map(p => [p.lat, p.lon]);
-      console.log('📍 Координаты для маршрута:', JSON.stringify(coords));
+  function buildRoute() {
+    const coords = routeData.points.map(p => [p.lat, p.lon]);
+    console.log('📍 Координаты для маршрута:', JSON.stringify(coords));
 
-      if (coords.length < 2) {
-        console.log('ℹ️ Меньше 2 точек, маршрут не нужен');
-        return;
-      }
+    if (coords.length < 2) {
+      console.log('ℹ️ Меньше 2 точек, маршрут не нужен');
+      return;
+    }
 
-      console.log('🚶 Строим пешеходный маршрут...');
+    console.log('🚶 Строим пешеходный маршрут...');
 
-      ymaps.route(coords, {
-        multiRoute: true,
-        routingMode: 'pedestrian'
-      }).then(function (multiRoute) {
-        console.log('✅ MultiRoute получен');
+    ymaps.route(coords, {
+      multiRoute: true,
+      routingMode: 'pedestrian'
+    }).then(function (multiRoute) {
+      console.log('✅ MultiRoute получен (на карту не добавляем)');
+
+      let drawn = false;
+
+      // 🔥 Рекурсивный сбор геометрии LineString
+      function collectLines(obj, depth, out) {
+        if (!obj || depth > 6) return;
 
         try {
-          multiRoute.options.set({
-            wayPointVisible: false,
-            viaPointVisible: false,
-            reverseGeocoding: false,
-            routeActiveStrokeColor: '00AA00',
-            routeActiveStrokeWidth: 6,
-            routeActiveStrokeOpacity: 0.9,
-            routeStrokeColor: '66BB66',
-            routeStrokeWidth: 4,
-            routeStrokeOpacity: 0.5,
-            boundsAutoApply: true,
-            zoomMargin: 50
-          });
-        } catch (err) {
-          console.error('Ошибка настройки опций:', err.message || err);
-        }
+          const g = obj.geometry;
+          if (g && g.getType && g.getType() === 'LineString') {
+            const c = g.getCoordinates();
+            if (c && c.length > 1) out.push(c);
+          }
+        } catch (e) {}
 
-        map.geoObjects.add(multiRoute);
-
-        let finished = false;
-
-        function handleReady() {
-          if (finished) return;
-
+        ['getSegments', 'getPaths', 'getRoutes'].forEach(function (m) {
           try {
-            const routes = multiRoute.getRoutes();
-            const count = routes && routes.getLength ? routes.getLength() : 0;
-            
-            if (!count) return; 
+            if (typeof obj[m] !== 'function') return;
+            const col = obj[m]();
+            if (col && col.each) {
+              col.each(function (child) { collectLines(child, depth + 1, out); });
+            }
+          } catch (e) {}
+        });
+      }
 
-            finished = true;
+      function drawRoute() {
+        if (drawn) return;
 
-            const active = multiRoute.getActiveRoute && multiRoute.getActiveRoute();
+        try {
+          const routes = multiRoute.getRoutes();
+          const count = routes && routes.getLength ? routes.getLength() : 0;
+          if (!count) return; 
+
+          const active = multiRoute.getActiveRoute && multiRoute.getActiveRoute();
+          const target = active || routes.get(0);
+          if (!target) return;
+
+          // Собираем все линии маршрута
+          const lines = [];
+          collectLines(target, 0, lines);
+
+          if (!lines.length) {
+            console.log('⏳ Геометрия ещё не готова, ждём update...');
+            return;
+          }
+
+          drawn = true;
+
+          // Рисуем каждую линию как обычный Polyline
+          let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+
+          lines.forEach(function (line, i) {
+            // 🔥 НАСТРОЙКИ ЛИНИИ: прерывистая и полупрозрачная
+            const polyline = new ymaps.Polyline(line, {}, {
+              strokeColor: '00AA00',   // Зеленый цвет
+              strokeWidth: 7,          // Толщина
+              strokeOpacity: 0.4,      // Полупрозрачность (0.4 = 40% видимости)
+              strokeStyle: 'shortdot'      // Прерывистая линия ('dash', 'dot' или 'solid')
+            });
             
-            // Стилизуем каждый вариант маршрута
-            routes.each(function (route, index) {
-              try {
-                const isActive = active ? route === active : index === 0;
-                route.options.set({
-                  strokeColor: isActive ? '00AA00' : '66BB66',
-                  strokeWidth: isActive ? 6 : 4,
-                  strokeOpacity: isActive ? 0.9 : 0.5
-                });
-              } catch (err) {
-                console.error('Стилизация варианта ' + index + ':', err.message || err);
-              }
+            map.geoObjects.add(polyline);
+
+            line.forEach(function (pt) {
+              if (pt[0] < minLat) minLat = pt[0];
+              if (pt[0] > maxLat) maxLat = pt[0];
+              if (pt[1] < minLon) minLon = pt[1];
+              if (pt[1] > maxLon) maxLon = pt[1];
             });
 
-            // Масштабируем карту по границам маршрута
-            const bounds = multiRoute.getBounds();
-            if (bounds) {
-              map.setBounds(bounds, { checkZoomRange: true, zoomMargin: 50 });
-            }
+            console.log('  ✅ Линия #' + i + ': ' + line.length + ' точек');
+          });
 
-            console.log('✅ Пешеходный маршрут отрисован');
-          } catch (err) {
-            console.error('❌ Ошибка обработки маршрута:', err.message || err);
-            if (!finished) {
-              finished = true;
-              map.geoObjects.remove(multiRoute);
-              drawFallbackRoute(coords);
-            }
+          // Масштабируем по собранным координатам
+          map.setBounds([[minLat, minLon], [maxLat, maxLon]], {
+            checkZoomRange: true,
+            zoomMargin: 50
+          });
+
+          console.log('✅ Пешеходный маршрут отрисован (прерывистый, без пинов)');
+
+        } catch (err) {
+          console.error('❌ Ошибка отрисовки:', err.message || err);
+          if (!drawn) {
+            drawn = true;
+            drawFallbackRoute(coords);
           }
         }
+      }
 
-        function handleError(event) {
-          if (finished) return;
-          finished = true;
-          const msg = (event && event.get && (event.get('message') || event.get('error'))) || 'unknown';
-          console.error('❌ Ошибка построения:', msg);
-          map.geoObjects.remove(multiRoute);
+      function handleError(event) {
+        if (drawn) return;
+        drawn = true;
+        const msg = (event && event.get && (event.get('message') || event.get('error'))) || 'unknown';
+        console.error('❌ Ошибка построения:', msg);
+        drawFallbackRoute(coords);
+      }
+
+      multiRoute.events.add('update', drawRoute);
+      multiRoute.events.add('error', handleError);
+
+      drawRoute();
+
+      // Страховка
+      setTimeout(function () {
+        if (!drawn) {
+          console.warn('⚠️ Таймаут извлечения геометрии, fallback');
+          drawn = true;
           drawFallbackRoute(coords);
         }
+      }, 8000);
 
-        multiRoute.events.add('update', handleReady);
-        multiRoute.events.add('error', handleError);
-
-        // Проверка на случай, если маршрут построился мгновенно
-        handleReady();
-
-      }).catch(function (error) {
-        console.error('❌ Ошибка ymaps.route:', error.message || error);
-        drawFallbackRoute(coords);
-      });
-    }
-  `;
+    }).catch(function (error) {
+      console.error('❌ Ошибка ymaps.route:', error.message || error);
+      drawFallbackRoute(coords);
+    });
+  }
+`;
 
   // 3. Fallback функция для прямых линий (если API маршрутизации упал)
   const fallbackRouteFunc = `
@@ -222,7 +256,8 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
       const sendToRN = (type, args) => {
         if (window.ReactNativeWebView) {
           window.ReactNativeWebView.postMessage(JSON.stringify({
-            type: type,
+            type: 'CONSOLE_LOG',
+            logType: type,
             data: args.map(a => {
               try { return typeof a === 'object' ? JSON.stringify(a) : String(a); }
               catch { return String(a); }
@@ -230,6 +265,7 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
           }));
         }
       };
+
 
       const origLog = console.log;
       const origError = console.error;
