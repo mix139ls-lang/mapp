@@ -60,26 +60,49 @@ export const useRoutes = () => {
   return useQuery<AppRoute[], ApiError>({
     queryKey: ['routes'],
     queryFn: async () => {
-      // Просто получаем данные с сервера
-      const response = await api.get<AppRoute[]>('/api2.php');
-      return response.data; // Убедитесь, что вы берете .data, если axios возвращает обертку
+      console.log('🌐 [useRoutes] Начинаем запрос к /api2.php...');
+      try {
+        const response = await api.get<AppRoute[]>('/api2.php');
+        console.log('📥 [useRoutes] Полный ответ сервера:', response);
+        console.log('📦 [useRoutes] response.data:', response.data);
+
+        // 🔥 ЗАЩИТА №1: Если сервер вернул что-то странное или пустое
+        if (!response.data) {
+          console.warn('⚠️ [useRoutes] Сервер вернул undefined в data. Используем локальные данные.');
+          return getLocalRoutes(); 
+        }
+
+        // 🔥 ЗАЩИТА №2: Убедимся, что это массив
+        if (!Array.isArray(response.data)) {
+          console.warn('⚠️ [useRoutes] Сервер вернул не массив. Используем локальные данные.');
+          return getLocalRoutes();
+        }
+
+        return response.data;
+      } catch (error) {
+        console.error('❌ [useRoutes] Ошибка сети или сервера:', error);
+        // Если запрос упал, React Query сам обработает это как ошибку (isError = true),
+        // но мы можем явно вернуть локальные данные как fallback, чтобы приложение не ломалось
+        return getLocalRoutes(); 
+      }
     },
     
-    // Инициализируем начальные данные сразу из локального хранилища
-    initialData: getLocalRoutes(),
+    // 🔥 ЗАЩИТА №3: Гарантируем, что initialData — это массив
+    initialData: () => {
+      const local = getLocalRoutes();
+      console.log('📂 [useRoutes] initialData (локальные данные):', local);
+      return local;
+    },
     
-    // Эта функция вызывается при успешном получении данных
     onSuccess: (newServerData) => {
+      console.log('✅ [useRoutes] onSuccess, обновляем кэш. Новые данные:', newServerData);
       queryClient.setQueryData(['routes'], (oldData: AppRoute[] | undefined) => {
-        // Если старых данных нет (теоретически невозможно из-за initialData, но для безопасности)
         if (!oldData) return newServerData;
-        
-        // Сливаем старые данные (из кэша) с новыми (с сервера)
         return mergeRoutes(oldData, newServerData);
       });
     },
 
-    staleTime: 1000 * 60 * 10, // Кеш актуален 10 минут
+    staleTime: 1000 * 60 * 10,
   });
 };
 
@@ -91,13 +114,11 @@ export const useRouteById = (id: string | undefined) => {
   return useQuery<AppRoute, ApiError>({
     queryKey: ['routes', id],
     queryFn: async () => {
-      // 1. Проверяем локальное хранилище (статичные данные)
       const localRoute = getLocalRoutes().find(r => r.id === id);
       if (localRoute) {
         return localRoute;
       }
       
-      // 2. Если данных нет локально, делаем запрос к серверу
       const serverRoute = await api.get<AppRoute>(`/api2.php?id=${id}`);
       
       // 3. Обновляем локальные данные (без кэширования)
@@ -105,9 +126,10 @@ export const useRouteById = (id: string | undefined) => {
       // Но для простоты мы просто возвращаем серверные данные
       
       return serverRoute;
+      
     },
-    enabled: !!id, // Запрос не выполнится, пока id не будет передан
-    staleTime: 1000 * 60 * 5, // Кеш актуален 5 минут
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
   });
 };
 

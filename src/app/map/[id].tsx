@@ -3,47 +3,45 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { useRouteById } from '../../hooks/useRoutes'; // Импортируем новый хук
-import { generateMapHtml } from './../components/mapHtml';
+import { useRouteById } from '../../hooks/useRoutes';
+import { generateMapHtml } from '../components/mapHtml'; // Проверьте путь
+import { usePlayer } from '../components/PlayerContext';
+import { ProximityToast } from '../components/ProximityToast'; // 👈 ИМПОРТ НОВОГО КОМПОНЕНТА
 
 const YANDEX_API_KEY = '7f02d397-4c4b-4981-bf67-2a8c87129e61';
 const PROXIMITY_THRESHOLD_METERS = 50;
 
-// 📏 Функция расчета расстояния (без изменений)
 const getDistanceInMeters = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
   const R = 6371000;
   const dLat = (lat2 - lat1) * (Math.PI / 180);
   const dLon = (lon2 - lon1) * (Math.PI / 180);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 };
 
 export default function MapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { play } = usePlayer();
   
-  // 1. Используем хук React Query вместо синхронного getRouteById
-  const { 
-    data: route, 
-    isLoading: isRouteLoading, 
-    isError, 
-    error 
-  } = useRouteById(id);
+  const { data: route, isLoading: isRouteLoading, isError, error } = useRouteById(id);
 
   const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const webViewRef = useRef<WebView>(null);
   
-  // 🛡️ Храним уникальные ключи точек, которые уже были "достигнуты"
-  // Используем Set для быстрого поиска O(1)
+  // 👈 ДОБАВЛЯЕМ СОСТОЯНИЕ ДЛЯ ВСПЛЫВАЮЩЕГО УВЕДОМЛЕНИЯ
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const webViewRef = useRef<WebView>(null);
   const visitedPointsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    // Если маршрут еще не загрузился, не запускаем геолокацию
+  setToastMessage('test');
+}, []);
+
+  useEffect(() => {
     if (!route) return;
 
     (async () => {
@@ -62,7 +60,6 @@ export default function MapScreen() {
           const { latitude, longitude } = location.coords;
           setCurrentLocation({ latitude, longitude });
 
-          // 1. Передаем координаты в WebView
           if (webViewRef.current) {
             webViewRef.current.injectJavaScript(`
               window.updateUserPosition(${latitude}, ${longitude});
@@ -70,9 +67,7 @@ export default function MapScreen() {
             `);
           }
 
-          // 2. ПРОВЕРКА БЛИЗОСТИ К ТОЧКАМ
           route.points.forEach((point, index) => {
-            // НОВЫЙ КЛЮЧ: используем title или координаты, так как detailId удален
             const pointKey = `${point.lat}_${point.lon}`; 
 
             if (visitedPointsRef.current.has(pointKey)) {
@@ -83,17 +78,19 @@ export default function MapScreen() {
 
             if (distance <= PROXIMITY_THRESHOLD_METERS) {
               console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.title}"`);
-              console.log(`   Дистанция: ${Math.round(distance)} м`);
               
-              // 👉 ЗДЕСЬ БУДЕТ ВЫЗОВ ОЗВУЧКИ
-              // if (point.detail?.audioUrl) { playAudio(point.detail.audioUrl); }
-
+              // 👈 ЗАПУСКАЕМ ПОКАЗ УВЕДОМЛЕНИЯ
+              setToastMessage(point.title);
+              
               visitedPointsRef.current.add(pointKey);
 
-              // Опционально: автоматически открывать детали при приближении
-              // if (point.detail) {
-              //   router.push(`/detail/${id}?pointIndex=${index}`);
-              // }
+              const pointData = point.detail || point;              
+              play({
+                id: `${id}_${index}`, // Уникальный ID для этой конкретной точки
+                title: pointData.title || point.title,
+                text: pointData.text || point.description || 'Описание отсутствует',
+                audioUrl: pointData.audioUrl || null, // Если null, плеер сам переключится на TTS
+              });
             }
           });
         }
@@ -103,9 +100,8 @@ export default function MapScreen() {
         subscription.remove();
       };
     })();
-  }, [route, id]); // Зависимости: запускаем эффект, когда route загружен
+  }, [route, id]);
 
-  // 2. Обработка состояний загрузки и ошибок от React Query
   if (isRouteLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -131,18 +127,13 @@ export default function MapScreen() {
   const handleMessage = (event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      
       if (data.type === 'LOG') console.log('🌐 [WebView]:', data.data);
       else if (data.type === 'CONSOLE_LOG') console.log('🌐 [WebView CONSOLE_LOG]:', data.data);
       else if (data.type === 'ERROR') console.error('🌐 [WebView ERROR]:', data.data);
       else if (data.type === 'WARN') console.warn('🌐 [WebView WARN]:', data.data);
       else if (data.type === 'OPEN_DETAIL') {
-        // ВАЖНО: Теперь WebView должен передавать index или title точки, а не detailId
-        // Пример: router.push(`/detail/${id}?pointIndex=${data.index}`);
-        console.log('Открыть детали для точки:', data);
         router.push(`/detail/${id}?pointIndex=${data.index}`);
       }
-      
     } catch (e) {
       console.log('🌐 [WebView RAW]:', event.nativeEvent.data);
     }
@@ -150,6 +141,9 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
+      {/* 👈 РЕНДЕРИМ УВЕДОМЛЕНИЕ ПОВЕРХ ВСЕГО */}
+      <ProximityToast message={toastMessage} />
+
       <WebView
         ref={webViewRef}
         source={{ html: htmlContent }}
@@ -202,11 +196,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     elevation: 5,
+    zIndex: 100, // Кнопка тоже должна быть поверх WebView
   },
   backButtonText: { fontSize: 16, fontWeight: '600', color: '#007AFF' },
   locationPanel: {
     position: 'absolute',
-    top: 100,
+    top: 110, // Чуть ниже, чтобы не перекрывать Toast (top: 60 + высота toast ~50)
     left: 20,
     right: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
