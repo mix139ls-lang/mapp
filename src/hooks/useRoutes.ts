@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiError, AppRoute, PointDetail } from '../data/routes';
 import { routesData } from '../data/routes';
 import { api } from './api';
@@ -9,68 +9,76 @@ const getLocalRoutes = (): AppRoute[] => {
 };
 
 /**
- * Получение списка всех маршрутов
- * Сначала отдает статичные данные, затем (опционально) обновляет с сервера
+ * Вспомогательная функция для глубокого слияния маршрутов
  */
-export const useRoutes = () => {
-  return useQuery<AppRoute[], ApiError>({
-    queryKey: ['routes'],
-        queryFn: async () => {
-      try {
-        // Пытаемся получить свежие данные с сервера
-        const serverRoutes = await api.get<AppRoute[]>('/api2.php');
-        
-        // Сливаем серверные данные с локальными
-        const newMerged = [...getLocalRoutes()];
-        
-        serverRoutes.forEach((serverRoute) => {
-          const index = newMerged.findIndex(r => r.id === serverRoute.id);
-          
-          if (index !== -1) {
-            // Маршрут существует: выполняем глубокое слияние точек
-            const localRoute = newMerged[index];
-            const mergedPoints = [...localRoute.points];
-            
-            if (serverRoute.points) {
-              serverRoute.points.forEach((serverPoint, pointIndex) => {
-                if (mergedPoints[pointIndex]) {
-                  // Точка существует: сливаем свойства, сохраняя локальные детали
-                  mergedPoints[pointIndex] = { 
-                    ...mergedPoints[pointIndex], 
-                    ...serverPoint,
-                    // Если у сервера нет detail, оставляем локальный
-                    detail: serverPoint.detail || mergedPoints[pointIndex].detail 
-                  };
-                } else {
-                  // Новая точка с сервера
-                  mergedPoints.push(serverPoint);
-                }
-              });
-            }
-            
-            // Обновляем маршрут в общем списке
-            newMerged[index] = { 
-              ...localRoute, 
-              ...serverRoute, 
-              points: mergedPoints 
+const mergeRoutes = (oldRoutes: AppRoute[], newServerRoutes: AppRoute[]): AppRoute[] => {
+  const merged = [...oldRoutes]; // Копируем старые данные
+
+  newServerRoutes.forEach((serverRoute) => {
+    const index = merged.findIndex(r => r.id === serverRoute.id);
+    
+    if (index !== -1) {
+      // Маршрут существует: выполняем глубокое слияние точек
+      const localRoute = merged[index];
+      const mergedPoints = [...localRoute.points];
+      
+      if (serverRoute.points) {
+        serverRoute.points.forEach((serverPoint, pointIndex) => {
+          if (mergedPoints[pointIndex]) {
+            // Точка существует: сливаем свойства
+            mergedPoints[pointIndex] = { 
+              ...mergedPoints[pointIndex], 
+              ...serverPoint,
+              // Если у сервера нет detail, оставляем локальный/старый
+              detail: serverPoint.detail || mergedPoints[pointIndex].detail 
             };
           } else {
-            // Нового маршрута нет локально, просто добавляем
-            newMerged.push(serverRoute);
+            // Новая точка с сервера
+            mergedPoints.push(serverPoint);
           }
         });
-        
-        // Удаляем обновление глобальной переменной
-        return newMerged;
-      } catch (error) {
-        // Если сервер недоступен, возвращаем локальные данные
-        console.warn('Сервер недоступен, используются локальные данные');
-        return getLocalRoutes();
       }
-    },
+      
+      // Обновляем маршрут в общем списке
+      merged[index] = { 
+        ...localRoute, 
+        ...serverRoute, 
+        points: mergedPoints 
+      };
+    } else {
+      // Нового маршрута нет в старых данных, добавляем
+      merged.push(serverRoute);
+    }
+  });
+  
+  return merged;
+};
 
+export const useRoutes = () => {
+  const queryClient = useQueryClient();
+
+  return useQuery<AppRoute[], ApiError>({
+    queryKey: ['routes'],
+    queryFn: async () => {
+      // Просто получаем данные с сервера
+      const response = await api.get<AppRoute[]>('/api2.php');
+      return response.data; // Убедитесь, что вы берете .data, если axios возвращает обертку
+    },
+    
     // Инициализируем начальные данные сразу из локального хранилища
     initialData: getLocalRoutes(),
+    
+    // Эта функция вызывается при успешном получении данных
+    onSuccess: (newServerData) => {
+      queryClient.setQueryData(['routes'], (oldData: AppRoute[] | undefined) => {
+        // Если старых данных нет (теоретически невозможно из-за initialData, но для безопасности)
+        if (!oldData) return newServerData;
+        
+        // Сливаем старые данные (из кэша) с новыми (с сервера)
+        return mergeRoutes(oldData, newServerData);
+      });
+    },
+
     staleTime: 1000 * 60 * 10, // Кеш актуален 10 минут
   });
 };
