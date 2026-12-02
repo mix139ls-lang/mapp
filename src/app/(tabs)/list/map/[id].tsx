@@ -3,10 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { useRouteById } from '../../hooks/useRoutes';
-import { generateMapHtml } from '../components/mapHtml'; // Проверьте путь
-import { usePlayer } from '../components/PlayerContext';
-import { ProximityToast } from '../components/ProximityToast'; // 👈 ИМПОРТ НОВОГО КОМПОНЕНТА
+import { useRouteById } from '../../../../hooks/useRoutes';
+import { generateMapHtml } from '../../../components/mapHtml'; // Проверьте путь
+import { usePlayer } from '../../../components/PlayerContext';
+import { ProximityToast } from '../../../components/ProximityToast'; // 👈 ИМПОРТ НОВОГО КОМПОНЕНТА
 
 const YANDEX_API_KEY = '7f02d397-4c4b-4981-bf67-2a8c87129e61';
 const PROXIMITY_THRESHOLD_METERS = 50;
@@ -132,7 +132,7 @@ export default function MapScreen() {
       else if (data.type === 'ERROR') console.error('🌐 [WebView ERROR]:', data.data);
       else if (data.type === 'WARN') console.warn('🌐 [WebView WARN]:', data.data);
       else if (data.type === 'OPEN_DETAIL') {
-        router.push(`/detail/${id}?pointIndex=${data.index}`);
+        router.push(`/list/detail/${id}?pointIndex=${data.index}`);
       }
     } catch (e) {
       console.log('🌐 [WebView RAW]:', event.nativeEvent.data);

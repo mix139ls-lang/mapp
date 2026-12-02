@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouteById } from '../../hooks/useRoutes';
-import { PlayerBar } from './../components/PlayerBar';
-import { usePlayer } from './../components/PlayerContext';
+import { useRouteById } from '../../../../hooks/useRoutes';
+import { PlayerBar } from '../../../components/PlayerBar';
+import { usePlayer } from '../../../components/PlayerContext';
 
 export default function DetailScreen() {
   const { id, pointIndex } = useLocalSearchParams<{ id: string; pointIndex: string }>();
@@ -60,7 +61,7 @@ export default function DetailScreen() {
       <ScrollView style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.closeButton}>
-            <Text style={styles.closeText}>✕</Text>
+            <Ionicons name="close" size={24} color="#333" />
           </TouchableOpacity>
         </View>
 
@@ -103,8 +104,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#fff' },
   container: { flex: 1 },
   header: { height: 60, justifyContent: 'flex-end', alignItems: 'flex-end', paddingRight: 15, paddingBottom: 10 },
-  closeButton: { width: 30, height: 30, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f0f0', borderRadius: 15 },
-  closeText: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+  closeButton: { 
+    width: 36, 
+    height: 36, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    backgroundColor: '#f0f0f0', 
+    borderRadius: 18, // Половина ширины для идеального круга
+  },
   content: { padding: 20 },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 15, color: '#333' },
   image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15 },
@@ -115,4 +122,5 @@ const styles = StyleSheet.create({
   hint: { marginTop: 10, fontSize: 12, color: '#888', textAlign: 'center' },
   loadingText: { marginTop: 10, fontSize: 16, color: '#666', textAlign: 'center' },
   errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginTop: 20 },
+
 });

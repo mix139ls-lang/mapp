@@ -8,8 +8,8 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import type { AppRoute } from '../data/routes'; // Путь к вашим типам
-import { useRoutes } from '../hooks/useRoutes'; // Путь к вашим хукам
+import type { AppRoute } from '../../../data/routes'; // Путь к вашим типам
+import { useRoutes } from '../../../hooks/useRoutes'; // Путь к вашим хукам
 
 export default function RoutesListScreen() {
   // Вызываем хук. Он вернет данные, состояния и функцию для принудительного обновления
@@ -52,7 +52,7 @@ export default function RoutesListScreen() {
     <TouchableOpacity 
       style={styles.card}
       activeOpacity={0.7}
-      onPress={() => router.push(`/map/${item.id}`)}
+      onPress={() => router.push(`/list/map/${item.id}`)}
     >
       <Text style={styles.routeName}>{item.name}</Text>
       <Text style={styles.routeDesc}>{item.description}</Text>
