@@ -1,5 +1,6 @@
-import {SafeAreaView, ScrollView, Text, View} from 'react-native';
 import { styles } from '@/app/styles';
+import { ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Описание возможностей приложения — вынесено в данные,
 // чтобы текст было легко читать и обновлять

@@ -1,21 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: '#007AFF',
         tabBarInactiveTintColor: '#8E8E93',
+        // 🔥 ГЛАВНОЕ: учитываем безопасные зоны
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: '#E5E5EA',
-          paddingBottom: 8,
           paddingTop: 8,
-          height: 65,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 8, // 🔥 Отступ снизу под home indicator
+          height: 60 + insets.bottom, // 🔥 Высота включает безопасную зону
         },
         headerShown: false,
+        // Если включите headerShown: true, добавьте:
+        // headerStyle: {
+        //   paddingTop: insets.top,
+        //   height: 60 + insets.top,
+        // },
       }}
     >
       <Tabs.Screen

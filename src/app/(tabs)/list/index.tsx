@@ -1,7 +1,8 @@
-import {ActivityIndicator, SafeAreaView, Text, TouchableOpacity, View} from 'react-native';
+import { styles } from '@/app/styles';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoutes } from '../../../hooks/useRoutes';
 import RoutesList from '../../components/RoutesList';
-import { styles } from '@/app/styles';
 
 export default function RoutesListScreen() {
   // Вызываем хук. Он вернет данные, состояния и функцию для принудительного обновления
