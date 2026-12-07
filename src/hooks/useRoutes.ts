@@ -84,63 +84,62 @@ const mergeArrays = (oldItems: AppRoute[], newServerItems: AppRoute[]): AppRoute
 // 2. ХУКИ СПИСКОВ
 // ==========================================
 
-export const useRoutes = () => {
+/**
+ * Общий хук для списков: сразу отдаёт локальные данные (initialData),
+ * асинхронно подтягивает серверные и объединяет их через mergeArrays.
+ * Как только серверные данные загрузились — список автоматически перерисуется,
+ * потому что setQueryData обновляет тот же queryKey.
+ */
+const useListWithLocalFirst = (
+  kind: 'routes' | 'tours',
+  queryKey: string[],
+  endpoint: string,
+  getLocal: () => AppRoute[],
+) => {
   const queryClient = useQueryClient();
+
   return useQuery<AppRoute[], ApiError>({
-    queryKey: ['routes'],
+    queryKey,
     queryFn: async () => {
+      let serverData: AppRoute[];
       try {
-        const response = await api.get<AppRoute[]>('/api2.php?type=route');
+        const response = await api.get<AppRoute[]>(endpoint);
         const data = unwrapResponse(response);
-        
+
         if (!data || !Array.isArray(data)) {
-          console.warn('⚠️ [useRoutes] Неверная структура ответа, fallback на локальные.');
-          return getLocalRoutes(); 
+          console.warn(`⚠️ [useList:${kind}] Неверная структура ответа, fallback на локальные.`);
+          serverData = getLocal();
+        } else {
+          serverData = data;
         }
-        return data;
       } catch (error) {
-        console.error('❌ [useRoutes] Ошибка сети, fallback на локальные.', error);
-        return getLocalRoutes(); 
+        console.error(`❌ [useList:${kind}] Ошибка сети, fallback на локальные.`, error);
+        serverData = getLocal();
       }
+
+      // Мержим локальные данные (уже лежащие в кэше как initialData) с серверными
+      // напрямую в кэш — подписанные компоненты перерисуются автоматически.
+      queryClient.setQueryData<AppRoute[]>(queryKey, (oldData) =>
+        mergeArrays(oldData ?? getLocal(), serverData),
+      );
+
+      // Возвращаем результат queryFn таким же смерженным — иначе react-query
+      // перезапишет кэш «сырым» ответом сервера после завершения запроса.
+      return queryClient.getQueryData<AppRoute[]>(queryKey) ?? serverData;
     },
-    initialData: () => getLocalRoutes(),
-    onSuccess: (newServerData) => {
-      queryClient.setQueryData(['routes'], (oldData: AppRoute[] | undefined) => {
-        return oldData ? mergeArrays(oldData, newServerData) : newServerData;
-      });
-    },
-    staleTime: 1000 * 60 * 10,
+    initialData: () => getLocal(),
+    // Данные всегда считаются устаревшими, чтобы при каждом (в том числе первом)
+    // открытии экрана списка запускалась фоновая загрузка серверных данных
+    // поверх уже отданных локальных.
+    staleTime: 0,
   });
 };
 
-export const useTours = () => {
-  const queryClient = useQueryClient();
-  return useQuery<AppRoute[], ApiError>({
-    queryKey: ['tours'],
-    queryFn: async () => {
-      try {
-        const response = await api.get<AppRoute[]>('/api2.php?type=tour');
-        const data = unwrapResponse(response);
-        
-        if (!data || !Array.isArray(data)) {
-          console.warn('⚠️ [useTours] Неверная структура ответа, fallback на локальные.');
-          return getLocalTours(); 
-        }
-        return data;
-      } catch (error) {
-        console.error('❌ [useTours] Ошибка сети, fallback на локальные.', error);
-        return getLocalTours(); 
-      }
-    },
-    initialData: () => getLocalTours(),
-    onSuccess: (newServerData) => {
-      queryClient.setQueryData(['tours'], (oldData: AppRoute[] | undefined) => {
-        return oldData ? mergeArrays(oldData, newServerData) : newServerData;
-      });
-    },
-    staleTime: 1000 * 60 * 10,
-  });
-};
+export const useRoutes = () =>
+  useListWithLocalFirst('routes', ['routes'], '/api2.php?type=route', getLocalRoutes);
+
+export const useTours = () =>
+  useListWithLocalFirst('tours', ['tours'], '/api2.php?type=tour', getLocalTours);
 
 // ==========================================
 // 3. ХУКИ ОДИНОЧНЫХ ЗАПИСЕЙ (ПО ID)
