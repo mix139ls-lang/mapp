@@ -1,14 +1,14 @@
+import { YANDEX_API_KEY } from '@/settings';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native'; // Linking убран, так как он не обязателен для базового функционала
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useRouteById } from '../../../../hooks/useRoutes';
-import { generateMapHtml } from '../../../components/mapHtml'; // Проверьте путь
+import { generateMapHtml } from '../../../components/mapHtml';
 import { usePlayer } from '../../../components/PlayerContext';
-import { ProximityToast } from '../../../components/ProximityToast'; // 👈 ИМПОРТ НОВОГО КОМПОНЕНТА
+import { ProximityToast } from '../../../components/ProximityToast';
 
-const YANDEX_API_KEY = '7f02d397-4c4b-4981-bf67-2a8c87129e61';
 const PROXIMITY_THRESHOLD_METERS = 50;
 
 const getDistanceInMeters = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -30,24 +30,29 @@ export default function MapScreen() {
   const { data: route, isLoading: isRouteLoading, isError, error } = useRouteById(id);
 
   const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  
-  // 👈 ДОБАВЛЯЕМ СОСТОЯНИЕ ДЛЯ ВСПЛЫВАЮЩЕГО УВЕДОМЛЕНИЯ
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  
+  // 👈 СОСТОЯНИЕ ДЛЯ КНОПКИ СТАРТА
+  const [isRouteStarted, setIsRouteStarted] = useState(false);
 
   const webViewRef = useRef<WebView>(null);
   const visitedPointsRef = useRef<Set<string>>(new Set());
 
+  // 👈 ЭФФЕКТ ЗАПУСКАЕТСЯ ТОЛЬКО ПРИ НАЖАТИИ КНОПКИ
   useEffect(() => {
-  setToastMessage('test');
-}, []);
-
-  useEffect(() => {
-    if (!route) return;
+    if (!route || !isRouteStarted) return;
 
     (async () => {
+      // 1. Запрашиваем разрешение. На Android это покажет системное окно, если оно еще не было дано/отклонено навсегда.
       let { status } = await Location.requestForegroundPermissionsAsync();
+      
+      console.log('status', status);
       if (status !== 'granted') {
-        Alert.alert('Ошибка', 'Разрешите доступ к геопозиции в настройках телефона');
+        Alert.alert(
+          'Доступ запрещен', 
+          'Для работы маршрута необходим доступ к геопозиции. Пожалуйста, разрешите его в настройках приложения.',
+          [{ text: 'OK', onPress: () => setIsRouteStarted(false) }]
+        );
         return;
       }
 
@@ -79,17 +84,15 @@ export default function MapScreen() {
             if (distance <= PROXIMITY_THRESHOLD_METERS) {
               console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.title}"`);
               
-              // 👈 ЗАПУСКАЕМ ПОКАЗ УВЕДОМЛЕНИЯ
               setToastMessage(point.title);
-              
               visitedPointsRef.current.add(pointKey);
 
               const pointData = point.detail || point;              
               play({
-                id: `${id}_${index}`, // Уникальный ID для этой конкретной точки
+                id: `${id}_${index}`,
                 title: pointData.title || point.title,
                 text: pointData.text || point.description || 'Описание отсутствует',
-                audioUrl: pointData.audioUrl || null, // Если null, плеер сам переключится на TTS
+                audioUrl: pointData.audioUrl || null,
               });
             }
           });
@@ -100,7 +103,7 @@ export default function MapScreen() {
         subscription.remove();
       };
     })();
-  }, [route, id]);
+  }, [route, id, isRouteStarted, play]);
 
   if (isRouteLoading) {
     return (
@@ -141,7 +144,6 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 👈 РЕНДЕРИМ УВЕДОМЛЕНИЕ ПОВЕРХ ВСЕГО */}
       <ProximityToast message={toastMessage} />
 
       <WebView
@@ -160,7 +162,19 @@ export default function MapScreen() {
         onMessage={handleMessage}
       />
       
-      {currentLocation && (
+      {/* 👈 КНОПКА "НАЧАТЬ МАРШРУТ" */}
+      {!isRouteStarted && (
+        <TouchableOpacity 
+          style={styles.startButton} 
+          onPress={() => setIsRouteStarted(true)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.startButtonText}>▶ Начать маршрут</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* 👈 ПАНЕЛЬ ЛОКАЦИИ (только после старта) */}
+      {isRouteStarted && currentLocation && (
         <View style={styles.locationPanel}>
           <Text style={styles.locationText}>
             📍 {currentLocation.latitude.toFixed(5)}, {currentLocation.longitude.toFixed(5)}
@@ -184,6 +198,7 @@ const styles = StyleSheet.create({
   map: { flex: 1 },
   loadingText: { marginTop: 10, fontSize: 16, color: '#666' },
   errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginBottom: 20 },
+  
   backButton: {
     position: 'absolute',
     top: 50,
@@ -196,12 +211,37 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     elevation: 5,
-    zIndex: 100, // Кнопка тоже должна быть поверх WebView
+    zIndex: 100,
   },
   backButtonText: { fontSize: 16, fontWeight: '600', color: '#007AFF' },
+  
+  // Стили для кнопки старта
+  startButton: {
+    position: 'absolute',
+    bottom: 40,
+    left: 20,
+    right: 20,
+    backgroundColor: '#34C759',
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 100,
+  },
+  startButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+
   locationPanel: {
     position: 'absolute',
-    top: 110, // Чуть ниже, чтобы не перекрывать Toast (top: 60 + высота toast ~50)
+    top: 110,
     left: 20,
     right: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
@@ -211,6 +251,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     elevation: 3,
+    zIndex: 90,
   },
   locationText: { fontSize: 14, fontWeight: '600', color: '#333', textAlign: 'center' },
   visitedText: { fontSize: 12, color: '#34C759', textAlign: 'center', marginTop: 4, fontWeight: '600' },

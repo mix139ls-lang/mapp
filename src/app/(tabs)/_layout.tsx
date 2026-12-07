@@ -21,9 +21,19 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Главная',
+          title: 'Информация',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+            <Ionicons name="info" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="tours"
+        options={{
+          title: 'Групповые',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="people" size={size} color={color} />
           ),
         }}
       />
@@ -31,9 +41,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="list"
         options={{
-          title: 'Маршруты',
+          title: 'Самостоятельные',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list" size={size} color={color} />
+            <Ionicons name="map" size={size} color={color} />
           ),
         }}
       />

@@ -1,181 +1,302 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiError, AppRoute, PointDetail } from '../data/routes';
-import { routesData } from '../data/routes';
+import { routesData, toursData } from '../data/routes';
 import { api } from './api';
 
-// Функция для получения локальных данных
+// ==========================================
+// 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ==========================================
+
+/**
+ * Универсальная функция для получения данных из ответа API.
+ * Решает проблему, когда ответ приходит как { data: {...} } или сразу как {...}
+ */
+const unwrapResponse = (response: any) => {
+  // Если есть свойство data, берем его. Иначе берем сам объект response
+  return response.data !== undefined ? response.data : response;
+};
+
 const getLocalRoutes = (): AppRoute[] => {
   return routesData || [];
 };
 
-/**
- * Вспомогательная функция для глубокого слияния маршрутов
- */
-const mergeRoutes = (oldRoutes: AppRoute[], newServerRoutes: AppRoute[]): AppRoute[] => {
-  const merged = [...oldRoutes]; // Копируем старые данные
+const getLocalTours = (): AppRoute[] => {
+  return toursData || [];
+};
 
-  newServerRoutes.forEach((serverRoute) => {
-    const index = merged.findIndex(r => r.id === serverRoute.id);
-    
+const mergeSingleItem = (localItem: AppRoute | undefined, serverData: any): AppRoute => {
+  if (!serverData || typeof serverData !== 'object') {
+    if (!localItem) throw new Error('mergeSingleItem: и local, и server данные отсутствуют');
+    return localItem;
+  }
+
+  if (!localItem) {
+    return serverData as AppRoute;
+  }
+
+  const mergedPoints = [...(localItem.points || [])];
+  
+  if (serverData.points && Array.isArray(serverData.points)) {
+    serverData.points.forEach((serverPoint: any, pointIndex: number) => {
+      const localPoint = mergedPoints[pointIndex] || {};
+      mergedPoints[pointIndex] = {
+        ...localPoint,
+        ...serverPoint,
+        detail: serverPoint.detail || localPoint.detail
+      };
+    });
+  }
+
+  return {
+    ...localItem,
+    ...serverData,
+    points: mergedPoints
+  };
+};
+
+const mergeArrays = (oldItems: AppRoute[], newServerItems: AppRoute[]): AppRoute[] => {
+  if (!Array.isArray(newServerItems)) return oldItems;
+  
+  const merged = [...oldItems];
+  newServerItems.forEach((serverItem) => {
+    const index = merged.findIndex(r => r.id === serverItem.id);
     if (index !== -1) {
-      // Маршрут существует: выполняем глубокое слияние точек
-      const localRoute = merged[index];
-      const mergedPoints = [...localRoute.points];
-      
-      if (serverRoute.points) {
-        serverRoute.points.forEach((serverPoint, pointIndex) => {
-          if (mergedPoints[pointIndex]) {
-            // Точка существует: сливаем свойства
-            mergedPoints[pointIndex] = { 
-              ...mergedPoints[pointIndex], 
-              ...serverPoint,
-              // Если у сервера нет detail, оставляем локальный/старый
-              detail: serverPoint.detail || mergedPoints[pointIndex].detail 
-            };
-          } else {
-            // Новая точка с сервера
-            mergedPoints.push(serverPoint);
-          }
+      const localItem = merged[index];
+      const mergedPoints = [...(localItem.points || [])];
+      if (serverItem.points) {
+        serverItem.points.forEach((serverPoint, pointIndex) => {
+          mergedPoints[pointIndex] = { 
+            ...(mergedPoints[pointIndex] || {}), 
+            ...serverPoint,
+            detail: serverPoint.detail || mergedPoints[pointIndex]?.detail 
+          };
         });
       }
-      
-      // Обновляем маршрут в общем списке
-      merged[index] = { 
-        ...localRoute, 
-        ...serverRoute, 
-        points: mergedPoints 
-      };
+      merged[index] = { ...localItem, ...serverItem, points: mergedPoints };
     } else {
-      // Нового маршрута нет в старых данных, добавляем
-      merged.push(serverRoute);
+      merged.push(serverItem);
     }
   });
-  
   return merged;
 };
 
+// ==========================================
+// 2. ХУКИ СПИСКОВ
+// ==========================================
+
 export const useRoutes = () => {
   const queryClient = useQueryClient();
-
   return useQuery<AppRoute[], ApiError>({
     queryKey: ['routes'],
     queryFn: async () => {
-      console.log('🌐 [useRoutes] Начинаем запрос к /api2.php...');
       try {
-        const response = await api.get<AppRoute[]>('/api2.php');
-        console.log('📥 [useRoutes] Полный ответ сервера:', response);
-        console.log('📦 [useRoutes] response.data:', response.data);
-
-        // 🔥 ЗАЩИТА №1: Если сервер вернул что-то странное или пустое
-        if (!response.data) {
-          console.warn('⚠️ [useRoutes] Сервер вернул undefined в data. Используем локальные данные.');
+        const response = await api.get<AppRoute[]>('/api2.php?type=route');
+        const data = unwrapResponse(response);
+        
+        if (!data || !Array.isArray(data)) {
+          console.warn('⚠️ [useRoutes] Неверная структура ответа, fallback на локальные.');
           return getLocalRoutes(); 
         }
-
-        // 🔥 ЗАЩИТА №2: Убедимся, что это массив
-        if (!Array.isArray(response.data)) {
-          console.warn('⚠️ [useRoutes] Сервер вернул не массив. Используем локальные данные.');
-          return getLocalRoutes();
-        }
-
-        return response.data;
+        return data;
       } catch (error) {
-        console.error('❌ [useRoutes] Ошибка сети или сервера:', error);
-        // Если запрос упал, React Query сам обработает это как ошибку (isError = true),
-        // но мы можем явно вернуть локальные данные как fallback, чтобы приложение не ломалось
+        console.error('❌ [useRoutes] Ошибка сети, fallback на локальные.', error);
         return getLocalRoutes(); 
       }
     },
-    
-    // 🔥 ЗАЩИТА №3: Гарантируем, что initialData — это массив
-    initialData: () => {
-      const local = getLocalRoutes();
-      console.log('📂 [useRoutes] initialData (локальные данные):', local);
-      return local;
-    },
-    
+    initialData: () => getLocalRoutes(),
     onSuccess: (newServerData) => {
-      console.log('✅ [useRoutes] onSuccess, обновляем кэш. Новые данные:', newServerData);
       queryClient.setQueryData(['routes'], (oldData: AppRoute[] | undefined) => {
-        if (!oldData) return newServerData;
-        return mergeRoutes(oldData, newServerData);
+        return oldData ? mergeArrays(oldData, newServerData) : newServerData;
       });
     },
-
     staleTime: 1000 * 60 * 10,
   });
 };
 
-/**
- * Получение конкретного маршрута по ID
- * @param id - ID маршрута (например, '1' или '2')
- */
+export const useTours = () => {
+  const queryClient = useQueryClient();
+  return useQuery<AppRoute[], ApiError>({
+    queryKey: ['tours'],
+    queryFn: async () => {
+      try {
+        const response = await api.get<AppRoute[]>('/api2.php?type=tour');
+        const data = unwrapResponse(response);
+        
+        if (!data || !Array.isArray(data)) {
+          console.warn('⚠️ [useTours] Неверная структура ответа, fallback на локальные.');
+          return getLocalTours(); 
+        }
+        return data;
+      } catch (error) {
+        console.error('❌ [useTours] Ошибка сети, fallback на локальные.', error);
+        return getLocalTours(); 
+      }
+    },
+    initialData: () => getLocalTours(),
+    onSuccess: (newServerData) => {
+      queryClient.setQueryData(['tours'], (oldData: AppRoute[] | undefined) => {
+        return oldData ? mergeArrays(oldData, newServerData) : newServerData;
+      });
+    },
+    staleTime: 1000 * 60 * 10,
+  });
+};
+
+// ==========================================
+// 3. ХУКИ ОДИНОЧНЫХ ЗАПИСЕЙ (ПО ID)
+// ==========================================
+
 export const useRouteById = (id: string | undefined) => {
   return useQuery<AppRoute, ApiError>({
     queryKey: ['routes', id],
     queryFn: async () => {
+      if (!id) throw new Error('ID is required');
+
       const localRoute = getLocalRoutes().find(r => r.id === id);
-      if (localRoute) {
-        return localRoute;
+      
+      try {
+        const response = await api.get<AppRoute>(`/api2.php?type=route&id=${id}`);
+        
+        // 🔥 ИСПРАВЛЕНИЕ: корректно извлекаем данные
+        const serverData = unwrapResponse(response);
+        
+        if (!serverData || typeof serverData !== 'object') {
+          if (localRoute) return localRoute;
+          throw new Error('No data received from server and no local fallback');
+        }
+
+        return mergeSingleItem(localRoute, serverData);
+      } catch (error) {
+        if (localRoute) return localRoute;
+        throw error;
       }
-      
-      const serverRoute = await api.get<AppRoute>(`/api2.php?id=${id}`);
-      
-      // 3. Обновляем локальные данные (без кэширования)
-      // В реальном приложении здесь может быть логика обновления состояния
-      // Но для простоты мы просто возвращаем серверные данные
-      
-      return serverRoute;
-      
     },
     enabled: !!id,
     staleTime: 1000 * 60 * 5,
   });
 };
 
-/**
- * Удобный хук, если компоненту нужны только точки маршрута
- */
-export const useRoutePoints = (id: string | undefined) => {
-  const { data: route, ...rest } = useRouteById(id);
-  
-  return {
-    points: route?.points ?? [],
-    ...rest,
-  };
+export const useTourById = (id: string | undefined) => {
+  return useQuery<AppRoute, ApiError>({
+    queryKey: ['tours', id],
+    queryFn: async () => {
+      if (!id) throw new Error('ID is required');
+
+      const localTour = getLocalTours().find(r => r.id === id);
+      
+      try {
+        const response = await api.get<AppRoute>(`/api2.php?type=tour&id=${id}`);
+        
+        // 🔥 ИСПРАВЛЕНИЕ: корректно извлекаем данные
+        const serverData = unwrapResponse(response);
+        
+        if (!serverData || typeof serverData !== 'object') {
+          if (localTour) return localTour;
+          throw new Error('No data received from server and no local fallback');
+        }
+
+        return mergeSingleItem(localTour, serverData);
+      } catch (error) {
+        if (localTour) return localTour;
+        throw error;
+      }
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+  });
 };
 
-/**
- * Получение детальных данных точки маршрута
- * Сначала проверяет локальный кэш, затем делает запрос
- */
+// ==========================================
+// 4. УДОБНЫЕ ХУКИ ДЛЯ ТОЧЕК
+// ==========================================
+
+export const useRoutePoints = (id: string | undefined) => {
+  const { data: route, ...rest } = useRouteById(id);
+  return { points: route?.points ?? [], ...rest };
+};
+
+export const useTourPoints = (id: string | undefined) => {
+  const { data: route, ...rest } = useTourById(id);
+  return { points: route?.points ?? [], ...rest };
+};
+
+// ==========================================
+// 5. ХУКИ ДЕТАЛЕЙ ТОЧКИ
+// ==========================================
+
 export const usePointDetail = (routeId: string | undefined, pointIndex: number | undefined) => {
   return useQuery<PointDetail, ApiError>({
     queryKey: ['pointDetail', routeId, pointIndex],
     queryFn: async () => {
-      if (!routeId || pointIndex === undefined) {
-        throw new Error('Параметры routeId и pointIndex обязательны');
-      }
+      if (!routeId || pointIndex === undefined) throw new Error('Параметры обязательны');
       
-      // 1. Ищем маршрут в локальном хранилище
       const route = getLocalRoutes().find(r => r.id === routeId);
-      if (route && route.points[pointIndex]?.detail) {
+      if (route?.points?.[pointIndex]?.detail) {
         return route.points[pointIndex].detail;
       }
       
-      // 2. Если данных нет локально, делаем запрос к серверу
-      const detailData = await api.get<PointDetail>(`/api2.php?routeId=${routeId}&pointIndex=${pointIndex}`);
+      const response = await api.get<PointDetail>(`/api2.php?type=route&routeId=${routeId}&pointIndex=${pointIndex}`);
+      const data = unwrapResponse(response);
       
-      // 3. Сохраняем полученные данные в локальный кэш (в структуру маршрута)
-      if (route) {
-        if (!route.points[pointIndex]) {
-          route.points[pointIndex] = {} as any; // Инициализируем, если точки не было
-        }
-        route.points[pointIndex].detail = detailData;
-      }
-      
-      return detailData;
+      if (!data) throw new Error('No detail data from server');
+      return data;
     },
     enabled: !!routeId && pointIndex !== undefined,
+  });
+};
+
+export const useTourPointDetail = (routeId: string | undefined, pointIndex: number | undefined) => {
+  return useQuery<PointDetail, ApiError>({
+    queryKey: ['tourPointDetail', routeId, pointIndex],
+    queryFn: async () => {
+      if (!routeId || pointIndex === undefined) throw new Error('Параметры обязательны');
+      
+      const tour = getLocalTours().find(r => r.id === routeId);
+      if (tour?.points?.[pointIndex]?.detail) {
+        return tour.points[pointIndex].detail;
+      }
+      
+      const response = await api.get<PointDetail>(`/api2.php?type=tour&routeId=${routeId}&pointIndex=${pointIndex}`);
+      const data = unwrapResponse(response);
+      
+      if (!data) throw new Error('No detail data from server');
+      return data;
+    },
+    enabled: !!routeId && pointIndex !== undefined,
+  });
+};
+
+
+export interface BookingData {
+  tourId: string;
+  fullName: string;
+  phone: string;
+  date: string;    // YYYY-MM-DD
+  time: string;    // HH:MM
+}
+
+export interface BookingResponse {
+  success: boolean;
+  message?: string;
+  bookingId?: string;
+}
+
+export const useBookTour = () => {
+  return useMutation<BookingResponse, Error, BookingData>({
+    mutationFn: async (data: BookingData) => {
+      try {
+        // Отправляем POST-запрос
+        const response = await api.post('/api2.php?type=booking', data);
+        const result = unwrapResponse(response);
+        
+        if (!result || !result.success) {
+          throw new Error(result?.message || 'Ошибка бронирования');
+        }
+        
+        return result;
+      } catch (error: any) {
+        throw new Error(error?.message || 'Не удалось отправить заявку');
+      }
+    },
   });
 };

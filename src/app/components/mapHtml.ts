@@ -31,7 +31,7 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
           [point.lat, point.lon],
           { balloonContent: content },
           { 
-            preset: 'islands#blueCircleDotIcon',
+            preset: 'islands#blueBookIcon',
             iconColor: index === 0 ? '#00AA00' : index === routeData.points.length - 1 ? '#FF0000' : '#007AFF'
           }
         );

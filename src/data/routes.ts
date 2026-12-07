@@ -13,12 +13,20 @@ export interface RoutePoint {
   description: string;
   detail?: PointDetail; // Заменяет detailId. Если есть — показываем кнопку.
 }
+// Добавьте новый тип
+export interface TourTimeSlot {
+  date: string;      // Формат "YYYY-MM-DD"
+  times: string[];   // Массив доступных времён, например ["10:00", "14:00", "18:00"]
+}
 
+// Расширьте тип AppRoute (или создайте отдельный Tour)
 export interface AppRoute {
   id: string;
   name: string;
   description: string;
+  image?: string;
   points: RoutePoint[];
+  availableSlots?: TourTimeSlot[]; // 👈 НОВОЕ ПОЛЕ
 }
 
 export interface ApiError {
@@ -87,7 +95,7 @@ export const routesData: AppRoute[] = [
       }
     ]
   },
-  {
+  /*{
     id: '2',
     name: 'Грослинденау',
     description: 'поселок',
@@ -126,5 +134,22 @@ export const routesData: AppRoute[] = [
         }
       }
     ]
+  },*/
+  {
+    id: '3',
+    name: 'Текстовый маршрут',
+    description: 'Простой текстовый маршрут',
+    points: []
+  }
+];
+
+
+
+export const toursData: AppRoute[] = [
+  {
+    id: '3',
+    name: 'Текстовая экскурсия',
+    description: 'Простой текстовый маршрут',
+    points: []
   }
 ];
