@@ -1,46 +1,70 @@
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import {SafeAreaView, ScrollView, Text, View} from 'react-native';
+import { styles } from '@/app/styles';
 
+// Описание возможностей приложения — вынесено в данные,
+// чтобы текст было легко читать и обновлять
+const FEATURES = [
+  {
+    icon: '🎧',
+    title: 'Аудиоэкскурсии для прогулок',
+    lines: [
+      'Откройте вкладку «Самостоятельные» и выберите маршрут — идти можно в своём темпе.',
+      'На карте отмечены точки интереса: подойдите к точке, чтобы включить рассказ о ней.',
+      'Плеер умеет ставить аудио на паузу, перемотать его и менять скорость прослушивания.',
+    ],
+  },
+  {
+    icon: '🧭',
+    title: 'Маршруты и карта',
+    lines: [
+      'В каждой точке есть подробное описание и фото, а где нужно — аудиорассказ.',
+      'Гид подскажет, что вы рядом с новой достопримечательностью, и напомнит о пропущенных местах.',
+      'Список маршрутов обновляется простым жестом — потяните экран вниз.',
+    ],
+  },
+  {
+    icon: '👥',
+    title: 'Туры с экскурсоводом',
+    lines: [
+      'Откройте вкладку «Групповые», чтобы увидеть туры, которые проводят наши гиды.',
+      'Выберите удобную дату и время в календаре и запишитесь прямо в приложении.',
+      'После записи вам придёт подтверждение, а детали уточнит менеджер.',
+    ],
+  },
+];
 
 export default function IndexScreen() {
-  // Вызываем хук. Он вернет данные, состояния и функцию для принудительного обновления
-
-
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Информация</Text>
+        <Text style={styles.headerSubtitle}>
+          Это карманный гид по городу: слушайте аудиоэкскурсии во время самостоятельной
+          прогулки или записывайтесь на туры с нашими экскурсоводами.
+        </Text>
       </View>
 
-      <View style={styles.container}>
-        <Text>Вы можете посмотреть аудио экскурсии для самостоятельной прогулки или туры для посещения с нашими экскурсоводами.</Text>
-      </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {FEATURES.map((feature) => (
+          <View key={feature.title} style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardIcon}>{feature.icon}</Text>
+              <Text style={styles.cardTitle}>{feature.title}</Text>
+            </View>
+            {feature.lines.map((line) => (
+              <Text key={line} style={styles.cardText}>
+                • {line}
+              </Text>
+            ))}
+          </View>
+        ))}
 
+        <Text style={styles.footerText}>Хорошей прогулки! 🏛️✨</Text>
+      </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-
-  // Стили загрузки и ошибки
-  loadingText: { marginTop: 12, fontSize: 16, color: '#666' },
-  errorText: { fontSize: 16, color: '#ff3b30', textAlign: 'center', marginBottom: 16 },
-  retryButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8
-  },
-  retryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-
-  // Стили списка
-  header: { 
-    padding: 20, 
-    backgroundColor: '#fff', 
-    borderBottomWidth: 1, 
-    borderBottomColor: '#e0e0e0' 
-  },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#333', marginBottom: 12 },
-});

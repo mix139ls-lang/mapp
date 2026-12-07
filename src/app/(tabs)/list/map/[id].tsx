@@ -2,12 +2,13 @@ import { YANDEX_API_KEY } from '@/settings';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native'; // Linking убран, так как он не обязателен для базового функционала
+import {ActivityIndicator, Alert, Text, TouchableOpacity, View} from 'react-native'; // Linking убран, так как он не обязателен для базового функционала
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useRouteById } from '../../../../hooks/useRoutes';
 import { generateMapHtml } from '../../../components/mapHtml';
 import { usePlayer } from '../../../components/PlayerContext';
 import { ProximityToast } from '../../../components/ProximityToast';
+import { styles } from '@/app/styles';
 
 const PROXIMITY_THRESHOLD_METERS = 50;
 
@@ -191,68 +192,3 @@ export default function MapScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
-  map: { flex: 1 },
-  loadingText: { marginTop: 10, fontSize: 16, color: '#666' },
-  errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginBottom: 20 },
-  
-  backButton: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    elevation: 5,
-    zIndex: 100,
-  },
-  backButtonText: { fontSize: 16, fontWeight: '600', color: '#007AFF' },
-  
-  // Стили для кнопки старта
-  startButton: {
-    position: 'absolute',
-    bottom: 40,
-    left: 20,
-    right: 20,
-    backgroundColor: '#34C759',
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-    zIndex: 100,
-  },
-  startButtonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-
-  locationPanel: {
-    position: 'absolute',
-    top: 110,
-    left: 20,
-    right: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    padding: 12,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    elevation: 3,
-    zIndex: 90,
-  },
-  locationText: { fontSize: 14, fontWeight: '600', color: '#333', textAlign: 'center' },
-  visitedText: { fontSize: 12, color: '#34C759', textAlign: 'center', marginTop: 4, fontWeight: '600' },
-});

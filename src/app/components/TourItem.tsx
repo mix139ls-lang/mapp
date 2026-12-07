@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import {Text, TouchableOpacity} from 'react-native';
 import type { AppRoute } from '../../data/routes';
+import { styles } from '@/app/styles';
 
 interface DetailedItemProps {
   item: AppRoute;
@@ -21,20 +22,3 @@ export default function TourItem({ item }: DetailedItemProps) {
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  routeName: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 8 },
-  routeDesc: { fontSize: 14, color: '#666', marginBottom: 8 },
-  pointsCount: { fontSize: 12, color: '#007AFF', fontWeight: '600' },
-});

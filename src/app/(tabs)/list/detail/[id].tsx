@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import { useRouteById } from '../../../../hooks/useRoutes';
 import { PlayerBar } from '../../../components/PlayerBar';
 import { usePlayer } from '../../../components/PlayerContext';
+import { styles } from '@/app/styles';
 
 export default function DetailScreen() {
   const { id, pointIndex } = useLocalSearchParams<{ id: string; pointIndex: string }>();
@@ -99,28 +100,3 @@ export default function DetailScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  container: { flex: 1 },
-  header: { height: 60, justifyContent: 'flex-end', alignItems: 'flex-end', paddingRight: 15, paddingBottom: 10 },
-  closeButton: { 
-    width: 36, 
-    height: 36, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    backgroundColor: '#f0f0f0', 
-    borderRadius: 18, // Половина ширины для идеального круга
-  },
-  content: { padding: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 15, color: '#333' },
-  image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15 },
-  text: { fontSize: 16, lineHeight: 24, color: '#555' },
-  listenBtn: { backgroundColor: '#007AFF', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 20 },
-  listenBtnActive: { backgroundColor: '#FF3B30' },
-  listenText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  hint: { marginTop: 10, fontSize: 12, color: '#888', textAlign: 'center' },
-  loadingText: { marginTop: 10, fontSize: 16, color: '#666', textAlign: 'center' },
-  errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginTop: 20 },
-
-});
