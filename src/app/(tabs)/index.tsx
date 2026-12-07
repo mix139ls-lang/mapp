@@ -1,4 +1,5 @@
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {SafeAreaView, ScrollView, Text, View} from 'react-native';
+import { styles } from '@/app/styles';
 
 // Описание возможностей приложения — вынесено в данные,
 // чтобы текст было легко читать и обновлять
@@ -67,74 +68,3 @@ export default function IndexScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-
-  // Стили загрузки и ошибки
-  loadingText: { marginTop: 12, fontSize: 16, color: '#666' },
-  errorText: { fontSize: 16, color: '#ff3b30', textAlign: 'center', marginBottom: 16 },
-  retryButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8
-  },
-  retryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-
-  // Шапка
-  header: {
-    padding: 20,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0'
-  },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#333', marginBottom: 12 },
-  headerSubtitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#555',
-    textAlign: 'left',
-  },
-
-  // Прокручиваемый контент и карточки
-  scroll: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 32 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  cardIcon: { fontSize: 22, marginRight: 10 },
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1c1c1e',
-    flex: 1,
-  },
-  cardText: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#444',
-    marginBottom: 8,
-  },
-  footerText: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#8e8e93',
-    textAlign: 'center',
-    marginTop: 4,
-  },
-});

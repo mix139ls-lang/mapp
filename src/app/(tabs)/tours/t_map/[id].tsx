@@ -2,10 +2,11 @@ import { BookButton } from '@/app/components/BookButton';
 import { YANDEX_API_KEY } from '@/settings'; // 👈 Ваш ключ API
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import { WebView } from 'react-native-webview'; // 👈 Добавляем WebView
 import { useTourById } from '../../../../hooks/useRoutes';
 import { generateSimpleMapHtml } from '../../../components/mapHtmlSimple'; // Или generateSimpleMapHtml, если вы применили упрощение
+import { styles } from '@/app/styles';
 
 export default function TourMapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -91,93 +92,3 @@ export default function TourMapScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
-  container: { flex: 1 },
-  
-  header: { 
-    height: 60, 
-    justifyContent: 'flex-end', 
-    alignItems: 'flex-end', 
-    paddingRight: 15, 
-    paddingBottom: 10,
-    backgroundColor: '#fff',
-  },
-  closeButton: { 
-    width: 36, 
-    height: 36, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    backgroundColor: '#f0f0f0', 
-    borderRadius: 18, 
-  },
-  
-  content: { padding: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 15, color: '#333' },
-  
-  // 👈 СТИЛИ ДЛЯ БЛОКА КАРТЫ
-  mapContainer: {
-    width: '100%',
-    height: 350, // Фиксированная высота (~половина экрана мобильного)
-    borderRadius: 16,
-    overflow: 'hidden', // Обрезает углы WebView по радиусу
-    marginBottom: 20,
-    backgroundColor: '#e0e0e0', // Цвет фона во время загрузки
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  webview: {
-    flex: 1,
-  },
-  mapLoading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  mapLoadingText: {
-    marginTop: 8,
-    fontSize: 14,
-    color: '#666',
-  },
-  noMapContainer: {
-    width: '100%',
-    height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 16,
-    marginBottom: 20,
-  },
-  noMapText: {
-    marginTop: 8,
-    fontSize: 14,
-    color: '#888',
-  },
-
-  image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15 },
-  text: { fontSize: 16, lineHeight: 24, color: '#555' },
-  
-  loadingText: { marginTop: 10, fontSize: 16, color: '#666', textAlign: 'center' },
-  errorText: { fontSize: 16, color: 'red', textAlign: 'center', marginBottom: 20 },
-  
-  backButtonGlobal: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    elevation: 5,
-  },
-});

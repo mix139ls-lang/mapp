@@ -1,8 +1,9 @@
-import { FlatList, StyleSheet } from 'react-native';
+import {FlatList} from 'react-native';
 import type { AppRoute } from '../../data/routes';
 import DetailedItem from './DetailedItem';
 import SimpleItem from './SimpleItem';
 import TourItem from './TourItem';
+import { styles } from '@/app/styles';
 
 interface RoutesListProps {
   routes: AppRoute[];
@@ -40,7 +41,3 @@ export default function RoutesList({ routes, isLoading, onRefresh, renderItemTyp
     />
   );
 }
-
-const styles = StyleSheet.create({
-  list: { padding: 16 },
-});

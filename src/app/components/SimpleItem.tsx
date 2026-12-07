@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import {Text, TouchableOpacity} from 'react-native';
 import type { AppRoute } from '../../data/routes';
+import { styles } from '@/app/styles';
 
 interface SimpleItemProps {
   item: AppRoute;
@@ -17,15 +18,3 @@ export default function SimpleItem({ item }: SimpleItemProps) {
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  simpleCard: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  simpleRouteName: { fontSize: 16, color: '#333' }
-});
