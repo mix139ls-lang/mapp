@@ -1,37 +1,78 @@
 import { StyleSheet } from 'react-native';
 
 /**
- * Все стили приложения, собранные в одном месте.
- * Сгруппированы по экранам и компонентам — используйте импортом:
- *   import { styles } from '@/app/styles';
+ * Все стили приложения в единой бледно-голубой гамме.
+ * 
+ * ЦВЕТОВАЯ ПАЛИТРА:
+ * - Основной фон: #F0F9FF (Очень бледный, свежий голубой, "Sky 50")
+ * - Фон карточек: #FFFFFF (Чистый белый для контраста и глубины)
+ * - Акцент/Кнопки: #0284C7 (Насыщенный небесно-голубой, "Sky 600")
+ * - Заголовки: #0C4A6E (Глубокий темно-синий для отличной читаемости)
+ * - Основной текст: #334155 (Темный серо-синий, мягче черного)
+ * - Вторичный текст: #64748B (Приглушенный серо-синий)
+ * - Границы/Разделители: #E0F2FE (Светло-голубой, "Sky 100")
  */
 export const styles = StyleSheet.create({
   // ─── Общие / состояние загрузки и ошибок ────────────────────────────────
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
-  loadingText: { marginTop: 12, fontSize: 16, color: '#666' },
-  errorText: { fontSize: 16, color: '#ff3b30', textAlign: 'center', marginBottom: 16 },
-  retryButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
+  container: { 
+    flex: 1, 
+    backgroundColor: '#F0F9FF' // Бледно-голубой фон
   },
-  retryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  centered: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 20 
+  },
+  centerContainer: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    backgroundColor: '#F0F9FF' 
+  },
+  loadingText: { 
+    marginTop: 12, 
+    fontSize: 16, 
+    color: '#64748B' 
+  },
+  errorText: { 
+    fontSize: 16, 
+    color: '#EF4444', // Семантический красный для ошибок (оставляем для ясности)
+    textAlign: 'center', 
+    marginBottom: 16 
+  },
+  // ЕДИНЫЙ СТИЛЬ КНОПКИ
+  retryButton: {
+    backgroundColor: '#0284C7',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryButtonText: { 
+    color: '#FFFFFF', 
+    fontSize: 16, 
+    fontWeight: '600' 
+  },
 
-  // ─── Шапка списков (Самостоятельные / Групповые / Информация) ───────────
+  // ─── Шапка списков ──────────────────────────────────────────────────────
   header: {
     padding: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF', // Белая шапка для контраста с фоном
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    borderBottomColor: '#E0F2FE',
   },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#333', marginBottom: 12 },
+  headerTitle: { 
+    fontSize: 24, 
+    fontWeight: '700', 
+    color: '#0C4A6E', 
+    marginBottom: 12 
+  },
   headerSubtitle: {
     fontSize: 16,
     lineHeight: 24,
-    color: '#555',
+    color: '#334155',
     textAlign: 'left',
   },
 
@@ -39,11 +80,13 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 32 },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF', // Чистый белый на бледно-голубом фоне
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
-    shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
+    shadowColor: '#0C4A6E',
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -58,19 +101,19 @@ export const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#1c1c1e',
+    color: '#0C4A6E',
     flex: 1,
   },
   cardText: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#444',
+    color: '#334155',
     marginBottom: 8,
   },
   footerText: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#8e8e93',
+    color: '#64748B',
     textAlign: 'center',
     marginTop: 4,
   },
@@ -81,27 +124,32 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 50,
     left: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 20,
-    shadowColor: '#000',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
+    shadowColor: '#0C4A6E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.1,
     elevation: 5,
     zIndex: 100,
   },
-  backButtonText: { fontSize: 16, fontWeight: '600', color: '#007AFF' },
+  backButtonText: { fontSize: 16, fontWeight: '600', color: '#0284C7' },
+  
+  // ЕДИНЫЙ СТИЛЬ КНОПКИ (Start)
   startButton: {
     position: 'absolute',
     bottom: 40,
     left: 20,
     right: 20,
-    backgroundColor: '#34C759',
-    paddingVertical: 16,
-    borderRadius: 16,
+    backgroundColor: '#0284C7',
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#000',
+    justifyContent: 'center',
+    shadowColor: '#0284C7',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -110,8 +158,8 @@ export const styles = StyleSheet.create({
   },
   startButtonText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
   locationPanel: {
@@ -119,64 +167,81 @@ export const styles = StyleSheet.create({
     top: 110,
     left: 20,
     right: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: '#FFFFFF',
     padding: 12,
-    borderRadius: 10,
-    shadowColor: '#000',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
+    shadowColor: '#0C4A6E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.05,
     elevation: 3,
     zIndex: 90,
   },
-  locationText: { fontSize: 14, fontWeight: '600', color: '#333', textAlign: 'center' },
-  visitedText: { fontSize: 12, color: '#34C759', textAlign: 'center', marginTop: 4, fontWeight: '600' },
+  locationText: { fontSize: 14, fontWeight: '600', color: '#0C4A6E', textAlign: 'center' },
+  visitedText: { fontSize: 12, color: '#0284C7', textAlign: 'center', marginTop: 4, fontWeight: '600' },
 
   // ─── Детали точки маршрута (list/detail/[id]) ───────────────────────────
-  root: { flex: 1, backgroundColor: '#fff' },
+  root: { flex: 1, backgroundColor: '#F0F9FF' },
   closeButton: {
     width: 36,
     height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
-    borderRadius: 18, // Половина ширины для идеального круга
+    backgroundColor: '#E0F2FE',
+    borderRadius: 18,
   },
   content: { padding: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 15, color: '#333' },
-  image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15 },
-  text: { fontSize: 16, lineHeight: 24, color: '#555' },
-  listenBtn: { backgroundColor: '#007AFF', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 20 },
-  listenBtnActive: { backgroundColor: '#FF3B30' },
-  listenText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  hint: { marginTop: 10, fontSize: 12, color: '#888', textAlign: 'center' },
+  title: { fontSize: 24, fontWeight: '700', marginBottom: 15, color: '#0C4A6E' },
+  image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15, backgroundColor: '#E0F2FE' },
+  text: { fontSize: 16, lineHeight: 24, color: '#334155' },
+  
+  // ЕДИНЫЙ СТИЛЬ КНОПКИ (Listen)
+  listenBtn: { 
+    backgroundColor: '#0284C7', 
+    paddingVertical: 14, 
+    paddingHorizontal: 20,
+    borderRadius: 12, 
+    alignItems: 'center', 
+    justifyContent: 'center',
+    marginTop: 20 ,
+    marginBottom: 20 
+  },
+  listenBtnActive: { backgroundColor: '#0369A1' }, // Чуть темнее при нажатии/активности
+  listenText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  hint: { marginTop: 10, fontSize: 12, color: '#64748B', textAlign: 'center' },
 
   // ─── Карта тура (tours/t_map/[id]) ──────────────────────────────────────
   mapContainer: {
     width: '100%',
-    height: 350, // Фиксированная высота (~половина экрана мобильного)
-    borderRadius: 16,
-    overflow: 'hidden', // Обрезает углы WebView по радиусу
+    height: 350,
+    borderRadius: 12,
+    overflow: 'hidden',
     marginBottom: 20,
-    backgroundColor: '#e0e0e0', // Цвет фона во время загрузки
-    shadowColor: '#000',
+    backgroundColor: '#E0F2FE',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    shadowColor: '#0C4A6E',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 4,
   },
   webview: { flex: 1 },
   mapLoading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  mapLoadingText: { marginTop: 8, fontSize: 14, color: '#666' },
+  mapLoadingText: { marginTop: 8, fontSize: 14, color: '#64748B' },
   noMapContainer: {
     width: '100%',
     height: 200,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
   },
-  noMapText: { marginTop: 8, fontSize: 14, color: '#888' },
+  noMapText: { marginTop: 8, fontSize: 14, color: '#64748B' },
   backButtonGlobal: {
     position: 'absolute',
     top: 50,
@@ -185,88 +250,92 @@ export const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
+    shadowColor: '#0C4A6E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.1,
     elevation: 5,
   },
 
   // ─── Компонент RoutesList ───────────────────────────────────────────────
   list: { padding: 16 },
 
-  // ─── Компоненты DetailedItem / TourItem (карточки в списках) ────────────
-  routeName: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 8 },
-  routeDesc: { fontSize: 14, color: '#666', marginBottom: 8 },
-  pointsCount: { fontSize: 12, color: '#007AFF', fontWeight: '600' },
+  // ─── Компоненты DetailedItem / TourItem ─────────────────────────────────
+  routeName: { fontSize: 18, fontWeight: '700', color: '#0C4A6E', marginBottom: 8 },
+  routeDesc: { fontSize: 14, color: '#334155', marginBottom: 8 },
+  pointsCount: { fontSize: 12, color: '#0284C7', fontWeight: '600' },
 
   // ─── Компонент SimpleItem ───────────────────────────────────────────────
   simpleCard: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     padding: 16,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
   },
-  simpleRouteName: { fontSize: 16, color: '#333' },
+  simpleRouteName: { fontSize: 16, fontWeight: '600', color: '#0C4A6E' },
 
   // ─── Компонент ToursList ────────────────────────────────────────────────
   imagePlaceholder: {
     height: 180,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: '#E0F2FE',
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 12,
   },
-  imageText: { fontSize: 16, color: '#666' },
+  imageText: { fontSize: 16, color: '#64748B' },
   tourInfo: { padding: 16 },
-  tourName: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 8 },
-  tourDesc: { fontSize: 14, color: '#666', marginBottom: 12, lineHeight: 20 },
+  tourName: { fontSize: 18, fontWeight: '700', color: '#0C4A6E', marginBottom: 8 },
+  tourDesc: { fontSize: 14, color: '#334155', marginBottom: 12, lineHeight: 20 },
   tourDetails: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  duration: { fontSize: 14, color: '#007AFF', fontWeight: '600' },
-  price: { fontSize: 16, fontWeight: 'bold', color: '#333' },
-  rating: { fontSize: 14, color: '#ff9500', fontWeight: '600' },
+  duration: { fontSize: 14, color: '#0284C7', fontWeight: '600' },
+  price: { fontSize: 16, fontWeight: '700', color: '#0C4A6E' },
+  rating: { fontSize: 14, color: '#0EA5E9', fontWeight: '600' },
 
   // ─── Компонент BookButton ───────────────────────────────────────────────
   button: {
     flexDirection: 'row',
-    backgroundColor: '#34C759',
+    backgroundColor: '#0284C7',
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 20,
-    shadowColor: '#000',
+    marginBottom: 20,
+    shadowColor: '#0284C7',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
   },
   icon: { marginRight: 8 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
 
   // ─── Компонент ProximityToast ───────────────────────────────────────────
   toastContainer: {
     position: 'absolute',
-    top: 60, // Отступ сверху, чтобы не перекрывать статус-бар
+    top: 60,
     left: 20,
     right: 20,
     flexDirection: 'row',
-    backgroundColor: 'rgba(30, 30, 30, 0.9)', // Темный полупрозрачный фон
+    backgroundColor: 'rgba(12, 74, 110, 0.95)', // Глубокий темно-синий полупрозрачный
     padding: 12,
     borderRadius: 12,
-    shadowColor: '#000',
+    shadowColor: '#0C4A6E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
-    zIndex: 9999, // Поверх всего, включая WebView
+    zIndex: 9999,
   },
   toastIconContainer: {
     justifyContent: 'center',
@@ -276,7 +345,7 @@ export const styles = StyleSheet.create({
   toastIcon: { fontSize: 24 },
   toastTextContainer: { flex: 1, justifyContent: 'center' },
   toastTitle: {
-    color: '#34C759', // Зеленый цвет для привлечения внимания
+    color: '#7DD3FC', // Светло-голубой акцент на темном фоне тоста
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -286,82 +355,85 @@ export const styles = StyleSheet.create({
 
   // ─── Компонент PlayerBar ────────────────────────────────────────────────
   playerWrap: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: '#E0F2FE',
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   playerTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  playerBadge: { fontSize: 11, color: '#007AFF', fontWeight: '700' },
-  playerTitle: { flex: 1, fontSize: 13, color: '#333' },
+  playerBadge: { fontSize: 11, color: '#0284C7', fontWeight: '700' },
+  playerTitle: { flex: 1, fontSize: 13, color: '#0C4A6E', fontWeight: '500' },
   playerBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    backgroundColor: '#007AFF',
+    borderRadius: 12,
+    backgroundColor: '#0284C7',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playerBtnStop: { backgroundColor: '#8e8e93' },
-  playerBtnText: { color: '#fff', fontSize: 15 },
+  playerBtnStop: { backgroundColor: '#94A3B8' },
+  playerBtnText: { color: '#FFFFFF', fontSize: 15 },
   playerRow: { flexDirection: 'row', alignItems: 'center' },
   playerSlider: { flex: 1, height: 32, marginHorizontal: 6 },
-  playerTime: { fontSize: 11, color: '#666', minWidth: 46, textAlign: 'center' },
+  playerTime: { fontSize: 11, color: '#64748B', minWidth: 46, textAlign: 'center' },
 
   // ─── Компонент BookingModal ─────────────────────────────────────────────
-// (container/header/title переименованы в modal*, т.к. общие имена уже заняты экранами)
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(12, 74, 110, 0.4)',
     justifyContent: 'flex-end',
   },
-  modalTitle: { fontSize: 20, fontWeight: '700', color: '#333' },
-  closeIcon: { fontSize: 24, color: '#888', padding: 8 },
-  modalTourName: { fontSize: 14, color: '#666', marginBottom: 16 },
+  modalTitle: { fontSize: 20, fontWeight: '700', color: '#0C4A6E' },
+  closeIcon: { fontSize: 24, color: '#64748B', padding: 8 },
+  modalTourName: { fontSize: 14, color: '#334155', marginBottom: 16 },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: '#0C4A6E',
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 10,
+    borderColor: '#BAE6FD',
+    borderRadius: 12,
     padding: 12,
     fontSize: 16,
-    backgroundColor: '#fafafa',
+    backgroundColor: '#FFFFFF',
+    color: '#0C4A6E',
   },
   calendarWrapper: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: '#E0F2FE',
     overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
   },
   selectedDateText: {
     fontSize: 13,
-    color: '#007AFF',
+    color: '#0284C7',
     textAlign: 'center',
     marginTop: 8,
     fontWeight: '600',
   },
   modalHint: {
     padding: 16,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 10,
+    backgroundColor: '#F0F9FF',
+    borderRadius: 12,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E0F2FE',
   },
-  modalHintText: { fontSize: 14, color: '#888' },
+  modalHintText: { fontSize: 14, color: '#334155' },
   noSlots: {
     padding: 16,
-    backgroundColor: '#fff3cd',
-    borderRadius: 10,
+    backgroundColor: '#FFFBEB', // Мягкий теплый фон для предупреждения (контраст к голубому)
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#ffc107',
+    borderColor: '#FDE68A',
   },
-  noSlotsText: { fontSize: 14, color: '#856404' },
+  noSlotsText: { fontSize: 14, color: '#92400E' },
   timeContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -373,40 +445,41 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    backgroundColor: '#fafafa',
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
   },
   timeOptionActive: {
-    borderColor: '#007AFF',
-    backgroundColor: '#e7f1ff',
+    borderColor: '#0284C7',
+    backgroundColor: '#E0F2FE',
   },
   radioOuter: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#ccc',
+    borderColor: '#CBD5E1',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
   },
-  radioOuterActive: { borderColor: '#007AFF' },
+  radioOuterActive: { borderColor: '#0284C7' },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#007AFF',
+    backgroundColor: '#0284C7',
   },
-  timeText: { fontSize: 15, color: '#333', fontWeight: '500' },
-  timeTextActive: { color: '#007AFF', fontWeight: '600' },
+  timeText: { fontSize: 15, color: '#334155', fontWeight: '500' },
+  timeTextActive: { color: '#0284C7', fontWeight: '600' },
   submitButton: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 16,
+    backgroundColor: '#0284C7',
+    paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 20,
   },
-  submitButtonDisabled: { backgroundColor: '#aaa' },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  submitButtonDisabled: { backgroundColor: '#94A3B8' },
+  submitText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
 });

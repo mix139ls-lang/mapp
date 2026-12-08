@@ -1,10 +1,10 @@
+import { styles } from '@/app/styles';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import {ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View} from 'react-native';
+import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouteById } from '../../../../hooks/useRoutes';
 import { PlayerBar } from '../../../components/PlayerBar';
 import { usePlayer } from '../../../components/PlayerContext';
-import { styles } from '@/app/styles';
 
 export default function DetailScreen() {
   const { id, pointIndex } = useLocalSearchParams<{ id: string; pointIndex: string }>();
@@ -73,8 +73,6 @@ export default function DetailScreen() {
             <Image source={{ uri: info.image }} style={styles.image} resizeMode="cover" />
           )}
 
-          <Text style={styles.text}>{info.text}</Text>
-
           <TouchableOpacity
             style={[styles.listenBtn, active && styles.listenBtnActive]}
             onPress={onListen}
@@ -82,17 +80,17 @@ export default function DetailScreen() {
             <Text style={styles.listenText}>
               {active
                 ? '⏹ Остановить'
-                : info.audioUrl
-                  ? '🎧 Слушать аудио'
-                  : '🔊 Озвучить текст'}
+                : '🎧 Слушать аудио'
+              }
             </Text>
           </TouchableOpacity>
 
+          
+          <Text style={styles.text}>{info.text}</Text>
+
+
           <Text style={styles.hint}>
-            {info.audioUrl
-              ? 'Источник: аудиофайл'
-              : 'Источник: синтез речи (файл не задан)'}
-            {active && mode ? ` • сейчас: ${mode === 'audio' ? 'аудио' : 'TTS'}` : ''}
+            Проведена автоматическая обработка текста, возможны неточности
           </Text>
         </View>
       </ScrollView>

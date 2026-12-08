@@ -1,9 +1,9 @@
+import { styles } from '@/app/styles';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import {Text, TouchableOpacity} from 'react-native';
-import type { TourTimeSlot } from '../data/routes';
+import { Text, TouchableOpacity } from 'react-native';
+import type { TourTimeSlot } from '../../data/routes';
 import { BookingModal } from './BookingModal';
-import { styles } from '@/app/styles';
 
 interface BookButtonProps {
   tourId: string;
