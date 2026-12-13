@@ -104,7 +104,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // 🔥 ИСПРАВЛЕНИЕ: передаем playbackRate в опции при создании
     const player = createAudioPlayer({ 
       uri: req.audioUrl as string,
-      playbackRate: rateRef.current 
+      //playbackRate: rateRef.current 
     });
     playerRef.current = player;
 

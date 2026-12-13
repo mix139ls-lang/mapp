@@ -12,14 +12,14 @@ export default function TabLayout() {
         tabBarActiveTintColor: '#007AFF',
         tabBarInactiveTintColor: '#8E8E93',
         // 🔥 ГЛАВНОЕ: учитываем безопасные зоны
-        tabBarStyle: {
+        /*tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: '#E5E5EA',
           paddingTop: 8,
           paddingBottom: insets.bottom > 0 ? insets.bottom : 8, // 🔥 Отступ снизу под home indicator
           height: 60 + insets.bottom, // 🔥 Высота включает безопасную зону
-        },
+        },*/
         headerShown: false,
         // Если включите headerShown: true, добавьте:
         // headerStyle: {
