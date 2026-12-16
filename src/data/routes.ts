@@ -177,7 +177,7 @@ export const routesData: AppRoute[] = [
           "title": "Дом-музей А. С. Пушкина",
           "text": "В этом двухэтажном особняке на Арбате Пушкин жил с молодой женой Натальей Гончаровой после венчания в 1831 году. Музей воссоздаёт обстановку того времени: кабинет, гостиную, детскую. Экспозиция рассказывает о московском периоде жизни поэта.",
           "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Pushkin_Museum_Arbat.jpg/800px-Pushkin_Museum_Arbat.jpg",
-          "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+          "audioUrl": null
         }
       },
       {
@@ -189,7 +189,7 @@ export const routesData: AppRoute[] = [
           "title": "Театр имени Евгения Вахтангова",
           "text": "Театр основан в 1921 году учениками Евгения Вахтангова. Здание на Арбате, построенное в 1913 году, украшено знаменитой скульптурой «Принцесса Турандот». Здесь ставили спектакли Мейерхольд и Вахтангов, а сегодня театр остаётся одной из главных сцен столицы.",
           "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Vakhtangov_Theatre.jpg/800px-Vakhtangov_Theatre.jpg",
-          "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"
+          "audioUrl": null
         }
       },
       {
@@ -201,7 +201,7 @@ export const routesData: AppRoute[] = [
           "title": "Спасо-Хаус",
           "text": "Особняк в стиле неоклассицизма построен в 1913–1915 годах для миллионера Николая Второва. С 1933 года здесь располагалась резиденция американского посла — отсюда и название «Спасо-Хаус». Здание связано с именами Рузвельта, Кеннеди и других политиков.",
           "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Spaso_House_Moscow.jpg/800px-Spaso_House_Moscow.jpg",
-          "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"
+          "audioUrl": null
         }
       },
       {

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+
 /**
  * Все стили приложения в единой бледно-голубой гамме.
  * 
@@ -14,9 +15,29 @@ import { StyleSheet } from 'react-native';
  */
 export const styles = StyleSheet.create({
   // ─── Общие / состояние загрузки и ошибок ────────────────────────────────
-  container: { 
+  background: { 
     flex: 1, 
     backgroundColor: '#F0F9FF' // Бледно-голубой фон
+  },
+  container: { 
+    flex: 1, 
+    backgroundColor: '#fff' // Бледно-голубой фон
+  },
+  containerWhite: { 
+    flex: 1, 
+    backgroundColor: '#fff' // Бледно-голубой фон
+  },
+  tabBar: {
+    backgroundColor: '#F0F9FF',
+    borderTopWidth: 1,
+    borderTopColor: '#E0F2FE',
+    paddingTop: 8,
+    paddingBottom: 8, // Базовый отступ (будет динамически дополнен под Home Indicator)
+    shadowColor: '#0C4A6E',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 10, // Тень для Android
   },
   centered: { 
     flex: 1, 
@@ -58,8 +79,11 @@ export const styles = StyleSheet.create({
 
   // ─── Шапка списков ──────────────────────────────────────────────────────
   header: {
-    padding: 20,
-    backgroundColor: '#FFFFFF', // Белая шапка для контраста с фоном
+    flexDirection: 'row',
+    alignItems: 'flex-start', // 🔥 Выравниваем по верхнему краю (начало первой строки)
+    justifyContent: 'flex-start',
+    padding: 20, // Равномерные отступы со всех сторон
+    backgroundColor: '#F0F9FF',
     borderBottomWidth: 1,
     borderBottomColor: '#E0F2FE',
   },
@@ -71,9 +95,6 @@ export const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 16,
-    lineHeight: 24,
-    color: '#334155',
-    textAlign: 'left',
   },
 
   // ─── Экран «Информация» (карточки возможностей) ─────────────────────────
@@ -90,7 +111,7 @@ export const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    elevation: 4,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -121,20 +142,9 @@ export const styles = StyleSheet.create({
   // ─── Карта маршрута (list/map/[id]) ─────────────────────────────────────
   map: { flex: 1 },
   backButton: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E0F2FE',
-    shadowColor: '#0C4A6E',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    elevation: 5,
-    zIndex: 100,
+    padding: 4,
+    marginRight: 12,
+    marginTop: 2,
   },
   backButtonText: { fontSize: 16, fontWeight: '600', color: '#0284C7' },
   
@@ -192,7 +202,7 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
   },
   content: { padding: 20 },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 15, color: '#0C4A6E' },
+  title: { fontSize: 24, fontWeight: '700', marginBottom: 15, color: '#0C4A6E', flex: 1 },
   image: { width: '100%', height: 200, borderRadius: 12, marginBottom: 15, backgroundColor: '#E0F2FE' },
   text: { fontSize: 16, lineHeight: 24, color: '#334155' },
   
@@ -269,14 +279,6 @@ export const styles = StyleSheet.create({
   pointsCount: { fontSize: 12, color: '#0284C7', fontWeight: '600' },
 
   // ─── Компонент SimpleItem ───────────────────────────────────────────────
-  simpleCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#E0F2FE',
-  },
   simpleRouteName: { fontSize: 16, fontWeight: '600', color: '#0C4A6E' },
 
   // ─── Компонент ToursList ────────────────────────────────────────────────
@@ -482,4 +484,12 @@ export const styles = StyleSheet.create({
   },
   submitButtonDisabled: { backgroundColor: '#94A3B8' },
   submitText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+
+
 });
+
+
+export const tabBarConfig = {
+  activeTintColor: '#0284C7',   // Насыщенный голубой для активного таба
+  inactiveTintColor: '#94A3B8', // Мягкий серо-голубой для неактивных
+};
