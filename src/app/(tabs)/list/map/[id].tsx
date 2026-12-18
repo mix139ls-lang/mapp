@@ -73,8 +73,8 @@ export default function MapScreen() {
             `);
           }
 
-          route.points.forEach((point, index) => {
-            const pointKey = `${point.lat}_${point.lon}`; 
+          route.points.forEach((point) => {
+            const pointKey = point.id ?? `${point.lat}_${point.lon}`; 
 
             if (visitedPointsRef.current.has(pointKey)) {
               return;
@@ -83,15 +83,15 @@ export default function MapScreen() {
             const distance = getDistanceInMeters(latitude, longitude, point.lat, point.lon);
 
             if (distance <= PROXIMITY_THRESHOLD_METERS) {
-              console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.title}"`);
+              console.log(`🎯 ДОСТИГНУТА ТОЧКА: "${point.name}"`);
               
-              setToastMessage(point.title);
+              setToastMessage(point.name ?? '');
               visitedPointsRef.current.add(pointKey);
 
               const pointData = point.detail || point;              
               play({
-                id: `${id}_${index}`,
-                title: pointData.title || point.title,
+                id: `${id}_${point.id}`,
+                title: (pointData as any).title || point.name || '',
                 text: pointData.text || point.description || 'Описание отсутствует',
                 audioUrl: pointData.audioUrl || null,
               });
@@ -136,7 +136,7 @@ export default function MapScreen() {
       else if (data.type === 'ERROR') console.error('🌐 [WebView ERROR]:', data.data);
       else if (data.type === 'WARN') console.warn('🌐 [WebView WARN]:', data.data);
       else if (data.type === 'OPEN_DETAIL') {
-        router.push(`/list/detail/${id}?pointIndex=${data.index}`);
+        router.push(`/list/detail/${id}?pointId=${data.pointId}`);
       }
     } catch (e) {
       console.log('🌐 [WebView RAW]:', event.nativeEvent.data);

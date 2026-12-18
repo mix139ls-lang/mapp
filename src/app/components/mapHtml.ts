@@ -16,13 +16,13 @@ export const generateMapHtml = (apiKey: string, routeData: AppRoute): string => 
       // Добавляем маркеры точек
       routeData.points.forEach((point, index) => {
         let content = '<div style="font-family: sans-serif; max-width: 200px;">';
-        content += '<strong style="font-size: 14px;">' + point.title + '</strong>';
+        content += '<strong style="font-size: 14px;">' + (point.name || '') + '</strong>';
         content += '<div style="font-size: 12px; margin-top: 4px; color: #555;">' + point.description + '</div>';
         
         // НОВОЕ: Проверяем наличие объекта detail, а не detailId
         if (point.detail) {
-          // Передаем индекс точки, чтобы RN знал, какой элемент массива открывать
-          content += '<button class="detail-btn" onclick="openDetail(' + index + ')">Подробнее</button>';
+          // Передаем id точки, чтобы RN знал, какой элемент открывать
+          content += '<button class="detail-btn" onclick=\"openDetail(\'' + point.id + '\')\">Подробнее</button>';
         }
         
         content += '</div>';

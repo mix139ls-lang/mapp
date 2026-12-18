@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApiError, AppRoute, PointDetail } from '../data/routes';
+import type { ApiError, AppRoute, Point, PointDetail } from '../data/routes';
 import { routesData, toursData } from '../data/routes';
 import { api } from './api';
 
@@ -24,6 +24,54 @@ const getLocalTours = (): AppRoute[] => {
   return toursData || [];
 };
 
+/**
+ * Нормализация "сырой" точки из API к единой структуре Point:
+ *  - point_id -> id
+ *  - title    -> name
+ */
+const normalizePoint = (raw: any): Point => {
+  if (!raw || typeof raw !== 'object') return raw as Point;
+  const { point_id, title, ...rest } = raw;
+  return {
+    ...rest,
+    id: rest.id ?? point_id,
+    name: rest.name ?? title,
+  } as Point;
+};
+
+/** Мерж двух точек по id (серверные поля приоритетны, detail не теряем) */
+const mergePointById = (localPoint: Point | undefined, serverPoint: Point): Point => {
+  if (!localPoint) return serverPoint;
+  return {
+    ...localPoint,
+    ...serverPoint,
+    detail: serverPoint.detail || localPoint.detail,
+  };
+};
+
+/**
+ * Объединение массивов точек по id (без поиска по индексу).
+ * Локальные точки, отсутствующие на сервере, сохраняются.
+ */
+const mergePointsById = (localPoints: Point[] | undefined, serverPoints: any): Point[] => {
+  const locals = Array.isArray(localPoints) ? localPoints : [];
+  if (!Array.isArray(serverPoints)) return locals;
+
+  const normalizedServer = serverPoints.map(normalizePoint);
+  const merged = normalizedServer.map((sp: Point) =>
+    mergePointById(locals.find((lp) => lp.id && sp.id && lp.id === sp.id), sp),
+  );
+
+  // Добавляем локальные точки, которых нет в серверном ответе
+  locals.forEach((lp) => {
+    if (lp.id && !normalizedServer.some((sp: Point) => sp.id === lp.id)) {
+      merged.push(lp);
+    }
+  });
+
+  return merged;
+};
+
 const mergeSingleItem = (localItem: AppRoute | undefined, serverData: any): AppRoute => {
   if (!serverData || typeof serverData !== 'object') {
     if (!localItem) throw new Error('mergeSingleItem: и local, и server данные отсутствуют');
@@ -31,48 +79,32 @@ const mergeSingleItem = (localItem: AppRoute | undefined, serverData: any): AppR
   }
 
   if (!localItem) {
-    return serverData as AppRoute;
-  }
-
-  const mergedPoints = [...(localItem.points || [])];
-  
-  if (serverData.points && Array.isArray(serverData.points)) {
-    serverData.points.forEach((serverPoint: any, pointIndex: number) => {
-      const localPoint = mergedPoints[pointIndex] || {};
-      mergedPoints[pointIndex] = {
-        ...localPoint,
-        ...serverPoint,
-        detail: serverPoint.detail || localPoint.detail
-      };
-    });
+    return {
+      ...(serverData as AppRoute),
+      points: Array.isArray(serverData.points) ? serverData.points.map(normalizePoint) : [],
+    };
   }
 
   return {
     ...localItem,
     ...serverData,
-    points: mergedPoints
+    points: mergePointsById(localItem.points, serverData.points),
   };
 };
 
 const mergeArrays = (oldItems: AppRoute[], newServerItems: AppRoute[]): AppRoute[] => {
   if (!Array.isArray(newServerItems)) return oldItems;
-  
+
   const merged = [...oldItems];
   newServerItems.forEach((serverItem) => {
     const index = merged.findIndex(r => r.id === serverItem.id);
     if (index !== -1) {
       const localItem = merged[index];
-      const mergedPoints = [...(localItem.points || [])];
-      if (serverItem.points) {
-        serverItem.points.forEach((serverPoint, pointIndex) => {
-          mergedPoints[pointIndex] = { 
-            ...(mergedPoints[pointIndex] || {}), 
-            ...serverPoint,
-            detail: serverPoint.detail || mergedPoints[pointIndex]?.detail 
-          };
-        });
-      }
-      merged[index] = { ...localItem, ...serverItem, points: mergedPoints };
+      merged[index] = {
+        ...localItem,
+        ...serverItem,
+        points: mergePointsById(localItem.points, (serverItem as any).points),
+      };
     } else {
       merged.push(serverItem);
     }
@@ -152,13 +184,13 @@ export const useRouteById = (id: string | undefined) => {
       if (!id) throw new Error('ID is required');
 
       const localRoute = getLocalRoutes().find(r => r.id === id);
-      
+
       try {
         const response = await api.get<AppRoute>(`/api2.php?type=route&id=${id}`);
-        
+
         // 🔥 ИСПРАВЛЕНИЕ: корректно извлекаем данные
         const serverData = unwrapResponse(response);
-        
+
         if (!serverData || typeof serverData !== 'object') {
           if (localRoute) return localRoute;
           throw new Error('No data received from server and no local fallback');
@@ -182,13 +214,13 @@ export const useTourById = (id: string | undefined) => {
       if (!id) throw new Error('ID is required');
 
       const localTour = getLocalTours().find(r => r.id === id);
-      
+
       try {
         const response = await api.get<AppRoute>(`/api2.php?type=tour&id=${id}`);
-        
+
         // 🔥 ИСПРАВЛЕНИЕ: корректно извлекаем данные
         const serverData = unwrapResponse(response);
-        
+
         if (!serverData || typeof serverData !== 'object') {
           if (localTour) return localTour;
           throw new Error('No data received from server and no local fallback');
@@ -206,64 +238,126 @@ export const useTourById = (id: string | undefined) => {
 };
 
 // ==========================================
-// 4. УДОБНЫЕ ХУКИ ДЛЯ ТОЧЕК
+// 4. ХУКИ ТОЧЕК (единый эндпоинт /api2.php?type=points)
 // ==========================================
 
-export const useRoutePoints = (id: string | undefined) => {
-  const { data: route, ...rest } = useRouteById(id);
-  return { points: route?.points ?? [], ...rest };
-};
+/**
+ * Точки маршрута/экскурсии. Запрос идёт к одному эндпоинту
+ * "/api2.php?type=points" с дополнительным параметром route_id.
+ * Сначала сразу отдаются локальные точки, серверные подтягиваются
+ * асинхронно и мержатся по point.id — список перерисовывается сам.
+ */
+const usePoints = (
+  kind: 'routes' | 'tours',
+  routeId: string | undefined,
+  getLocal: () => AppRoute[],
+) => {
+  const queryClient = useQueryClient();
 
-export const useTourPoints = (id: string | undefined) => {
-  const { data: route, ...rest } = useTourById(id);
-  return { points: route?.points ?? [], ...rest };
-};
-
-// ==========================================
-// 5. ХУКИ ДЕТАЛЕЙ ТОЧКИ
-// ==========================================
-
-export const usePointDetail = (routeId: string | undefined, pointIndex: number | undefined) => {
-  return useQuery<PointDetail, ApiError>({
-    queryKey: ['pointDetail', routeId, pointIndex],
+  return useQuery<Point[], ApiError>({
+    queryKey: ['points', kind, routeId],
     queryFn: async () => {
-      if (!routeId || pointIndex === undefined) throw new Error('Параметры обязательны');
-      
-      const route = getLocalRoutes().find(r => r.id === routeId);
-      if (route?.points?.[pointIndex]?.detail) {
-        return route.points[pointIndex].detail;
+      if (!routeId) return [];
+
+      const localPoints = getLocal().find(r => r.id === routeId)?.points ?? [];
+
+      let serverPoints: any = null;
+      try {
+        const response = await api.get(`/api2.php?type=points&route_id=${routeId}`);
+        serverPoints = unwrapResponse(response);
+      } catch (error) {
+        console.error(`❌ [usePoints:${kind}] Ошибка сети, fallback на локальные точки.`, error);
       }
-      
-      const response = await api.get<PointDetail>(`/api2.php?type=route&routeId=${routeId}&pointIndex=${pointIndex}`);
-      const data = unwrapResponse(response);
-      
-      if (!data) throw new Error('No detail data from server');
-      return data;
+
+      const merged = mergePointsById(localPoints, serverPoints);
+
+      // Обновляем кэш — подписанные компоненты перерисуются автоматически.
+      queryClient.setQueryData<Point[]>(['points', kind, routeId], merged);
+      return merged;
     },
-    enabled: !!routeId && pointIndex !== undefined,
+    initialData: () => (routeId ? getLocal().find(r => r.id === routeId)?.points ?? [] : []),
+    enabled: !!routeId,
+    staleTime: 0,
   });
 };
 
-export const useTourPointDetail = (routeId: string | undefined, pointIndex: number | undefined) => {
+export const useRoutePoints = (routeId: string | undefined) =>
+  usePoints('routes', routeId, getLocalRoutes);
+
+export const useTourPoints = (routeId: string | undefined) =>
+  usePoints('tours', routeId, getLocalTours);
+
+// ==========================================
+// 5. ХУКИ ДЕТАЛЕЙ ТОЧКИ (поиск ТОЛЬКО по point.id)
+// ==========================================
+
+/** Поиск точки по её id внутри смерженного набора (локальные + серверные) */
+const findPointById = (
+  routeId: string | undefined,
+  pointId: string | undefined,
+  getLocal: () => AppRoute[],
+): Point | undefined => {
+  if (!routeId || !pointId) return undefined;
+  const localPoints = getLocal().find(r => r.id === routeId)?.points ?? [];
+  return localPoints.find(p => p.id === pointId);
+};
+
+/** Из точки единой структуры извлекаем детали (detail или поля самой точки) */
+const extractDetail = (point: Point): PointDetail | null => {
+  if (point.detail) return point.detail;
+  if (point.text) {
+    return {
+      id: point.id,
+      title: point.name ?? '',
+      text: point.text,
+      image: point.image ?? '',
+      audioUrl: point.audioUrl,
+    };
+  }
+  return null;
+};
+
+const usePointDetailByKind = (
+  kind: 'routes' | 'tours',
+  routeId: string | undefined,
+  pointId: string | undefined,
+  getLocal: () => AppRoute[],
+) => {
+  const { data: points } = usePoints(kind, routeId, getLocal);
+
   return useQuery<PointDetail, ApiError>({
-    queryKey: ['tourPointDetail', routeId, pointIndex],
+    queryKey: ['pointDetail', kind, routeId, pointId],
     queryFn: async () => {
-      if (!routeId || pointIndex === undefined) throw new Error('Параметры обязательны');
-      
-      const tour = getLocalTours().find(r => r.id === routeId);
-      if (tour?.points?.[pointIndex]?.detail) {
-        return tour.points[pointIndex].detail;
+      if (!routeId || !pointId) throw new Error('routeId и pointId обязательны');
+
+      // 1. Ищем точку по id среди уже смерженных (локальные + серверные) точек
+      const point = points?.find(p => p.id === pointId) ?? findPointById(routeId, pointId, getLocal);
+      if (point) {
+        const detail = extractDetail(point);
+        if (detail) return detail;
       }
-      
-      const response = await api.get<PointDetail>(`/api2.php?type=tour&routeId=${routeId}&pointIndex=${pointIndex}`);
+
+      // 2. Fallback: запрос к тому же эндпоинту points с фильтром по point_id
+      const response = await api.get(`/api2.php?type=points&route_id=${routeId}&point_id=${pointId}`);
       const data = unwrapResponse(response);
-      
-      if (!data) throw new Error('No detail data from server');
-      return data;
+      const arr: any[] = Array.isArray(data) ? data : data ? [data] : [];
+      const serverPoint = arr.map(normalizePoint).find((p: Point) => p.id === pointId);
+      if (serverPoint) {
+        const detail = extractDetail(serverPoint);
+        if (detail) return detail;
+      }
+
+      throw new Error('No detail data found');
     },
-    enabled: !!routeId && pointIndex !== undefined,
+    enabled: !!routeId && !!pointId,
   });
 };
+
+export const usePointDetail = (routeId: string | undefined, pointId: string | undefined) =>
+  usePointDetailByKind('routes', routeId, pointId, getLocalRoutes);
+
+export const useTourPointDetail = (tourId: string | undefined, pointId: string | undefined) =>
+  usePointDetailByKind('tours', tourId, pointId, getLocalTours);
 
 
 export interface BookingData {
@@ -287,11 +381,11 @@ export const useBookTour = () => {
         // Отправляем POST-запрос
         const response = await api.post('/api2.php?type=booking', data);
         const result = unwrapResponse(response);
-        
+
         if (!result || !result.success) {
           throw new Error(result?.message || 'Ошибка бронирования');
         }
-        
+
         return result;
       } catch (error: any) {
         throw new Error(error?.message || 'Не удалось отправить заявку');
