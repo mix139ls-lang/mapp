@@ -1,12 +1,13 @@
 import { BookButton } from '@/app/components/BookButton';
+import HeaderCustom from '@/app/components/HeaderCustom';
+import { styles } from '@/app/styles';
 import { YANDEX_API_KEY } from '@/settings'; // 👈 Ваш ключ API
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import {ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View} from 'react-native';
+import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview'; // 👈 Добавляем WebView
 import { useTourById } from '../../../../hooks/useRoutes';
 import { generateSimpleMapHtml } from '../../../components/mapHtmlSimple'; // Или generateSimpleMapHtml, если вы применили упрощение
-import { styles } from '@/app/styles';
 
 export default function TourMapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,18 +41,13 @@ export default function TourMapScreen() {
   return (
     <View style={styles.root}>
       {/* Шапка с кнопкой закрытия */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.closeButton}>
-          <Ionicons name="close" size={24} color="#333" />
-        </TouchableOpacity>
-      </View>
+
+      <HeaderCustom title={route.name} showBackButton={true}></HeaderCustom>
 
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
-          <Text style={styles.title}>{route.name}</Text>
 
           <BookButton
-              style={{ marginBottom: 16 }}
               tourId={route.id}
               tourName={route.name}
               availableSlots={route.availableSlots}

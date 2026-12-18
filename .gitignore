@@ -41,5 +41,8 @@ example
 # generated native folders
 /ios
 /android
+/src/data
+/src/prompt
+
 
 /app/settings.tsx

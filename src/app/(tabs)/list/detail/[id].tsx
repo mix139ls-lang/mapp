@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import {ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View} from 'react-native';
+import HeaderCustom from '@/app/components/HeaderCustom';
+import { styles } from '@/app/styles';
+import { useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouteById } from '../../../../hooks/useRoutes';
 import { PlayerBar } from '../../../components/PlayerBar';
 import { usePlayer } from '../../../components/PlayerContext';
-import { styles } from '@/app/styles';
 
 export default function DetailScreen() {
   const { id, pointId } = useLocalSearchParams<{ id: string; pointId: string }>();
@@ -54,25 +54,20 @@ export default function DetailScreen() {
     });
 
   return (
-    <View style={styles.root}>
+    <View style={styles.containerWhite}>
       {/* тот же плеер, общее состояние */}
       <PlayerBar />
       
-      <ScrollView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color="#333" />
-          </TouchableOpacity>
-        </View>
+      <HeaderCustom title={info.title} showBackButton={true}></HeaderCustom>
 
+      <ScrollView style={styles.container}>
         <View style={styles.content}>
-          <Text style={styles.title}>{info.title}</Text>
 
           {!!info.image && (
+            <View><Text>{info.image}</Text>
             <Image source={{ uri: info.image }} style={styles.image} resizeMode="cover" />
+            </View>
           )}
-
-          <Text style={styles.text}>{info.text}</Text>
 
           <TouchableOpacity
             style={[styles.listenBtn, active && styles.listenBtnActive]}
@@ -81,17 +76,17 @@ export default function DetailScreen() {
             <Text style={styles.listenText}>
               {active
                 ? '⏹ Остановить'
-                : info.audioUrl
-                  ? '🎧 Слушать аудио'
-                  : '🔊 Озвучить текст'}
+                : '🎧 Слушать аудио'
+              }
             </Text>
           </TouchableOpacity>
 
+          
+          <Text style={styles.text}>{info.text}</Text>
+
+
           <Text style={styles.hint}>
-            {info.audioUrl
-              ? 'Источник: аудиофайл'
-              : 'Источник: синтез речи (файл не задан)'}
-            {active && mode ? ` • сейчас: ${mode === 'audio' ? 'аудио' : 'TTS'}` : ''}
+            Проведена автоматическая обработка текста, возможны неточности
           </Text>
         </View>
       </ScrollView>

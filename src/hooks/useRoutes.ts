@@ -7,22 +7,14 @@ import { api } from './api';
 // 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
 
-/**
- * Универсальная функция для получения данных из ответа API.
- * Решает проблему, когда ответ приходит как { data: {...} } или сразу как {...}
- */
 const unwrapResponse = (response: any) => {
-  // Если есть свойство data, берем его. Иначе берем сам объект response
   return response.data !== undefined ? response.data : response;
 };
 
-const getLocalRoutes = (): AppRoute[] => {
-  return routesData || [];
-};
-
-const getLocalTours = (): AppRoute[] => {
-  return toursData || [];
-};
+const getLocalRoutes = (): AppRoute[] => routesData || [];
+const getLocalTours = (): AppRoute[] => toursData || [];
+// 🔥 НОВОЕ: получение локальных точек (с защитой, если pointsData вдруг не экспортирован)
+const getLocalPoints = (): AppRouteUnit[] => (unitsData as AppRouteUnit[]) || [];
 
 /**
  * Нормализация "сырой" точки из API к единой структуре Point:
@@ -113,29 +105,25 @@ const mergeArrays = (oldItems: AppRoute[], newServerItems: AppRoute[]): AppRoute
 };
 
 // ==========================================
-// 2. ХУКИ СПИСКОВ
+// 2. УНИВЕРСАЛЬНЫЙ ХУК СПИСКОВ (Generic)
 // ==========================================
 
-/**
- * Общий хук для списков: сразу отдаёт локальные данные (initialData),
- * асинхронно подтягивает серверные и объединяет их через mergeArrays.
- * Как только серверные данные загрузились — список автоматически перерисуется,
- * потому что setQueryData обновляет тот же queryKey.
- */
-const useListWithLocalFirst = (
-  kind: 'routes' | 'tours',
+// 🔥 ИЗМЕНЕНО: добавлен дженерик <T>, чтобы хук работал и с AppRoute, и с AppRoutePoint
+const useListWithLocalFirst = <T,>(
+  kind: string,
   queryKey: string[],
   endpoint: string,
-  getLocal: () => AppRoute[],
+  getLocal: () => T[],
+  mergeFn: (oldData: T[], newData: T[]) => T[]
 ) => {
   const queryClient = useQueryClient();
 
-  return useQuery<AppRoute[], ApiError>({
+  return useQuery<T[], ApiError>({
     queryKey,
     queryFn: async () => {
-      let serverData: AppRoute[];
+      let serverData: T[];
       try {
-        const response = await api.get<AppRoute[]>(endpoint);
+        const response = await api.get<T[]>(endpoint);
         const data = unwrapResponse(response);
 
         if (!data || !Array.isArray(data)) {
@@ -149,32 +137,34 @@ const useListWithLocalFirst = (
         serverData = getLocal();
       }
 
-      // Мержим локальные данные (уже лежащие в кэше как initialData) с серверными
-      // напрямую в кэш — подписанные компоненты перерисуются автоматически.
-      queryClient.setQueryData<AppRoute[]>(queryKey, (oldData) =>
-        mergeArrays(oldData ?? getLocal(), serverData),
+      queryClient.setQueryData<T[]>(queryKey, (oldData) =>
+        mergeFn(oldData ?? getLocal(), serverData)
       );
 
-      // Возвращаем результат queryFn таким же смерженным — иначе react-query
-      // перезапишет кэш «сырым» ответом сервера после завершения запроса.
-      return queryClient.getQueryData<AppRoute[]>(queryKey) ?? serverData;
+      return queryClient.getQueryData<T[]>(queryKey) ?? serverData;
     },
     initialData: () => getLocal(),
-    // Данные всегда считаются устаревшими, чтобы при каждом (в том числе первом)
-    // открытии экрана списка запускалась фоновая загрузка серверных данных
-    // поверх уже отданных локальных.
     staleTime: 0,
   });
 };
 
+// ==========================================
+// 3. ХУКИ СПИСКОВ
+// ==========================================
+
 export const useRoutes = () =>
-  useListWithLocalFirst('routes', ['routes'], '/api2.php?type=route', getLocalRoutes);
+  useListWithLocalFirst<AppRoute>('routes', ['routes'], '/api2.php?type=route', getLocalRoutes, mergeArrays);
 
 export const useTours = () =>
-  useListWithLocalFirst('tours', ['tours'], '/api2.php?type=tour', getLocalTours);
+  useListWithLocalFirst<AppRoute>('tours', ['tours'], '/api2.php?type=tour', getLocalTours, mergeArrays);
+
+// 🔥 НОВОЕ: хук для получения общего списка точек
+export const usePoints = () =>
+  useListWithLocalFirst<AppRouteUnit>('points', ['points'], '/api2.php?type=points', getLocalPoints, mergePointsArrays);
+
 
 // ==========================================
-// 3. ХУКИ ОДИНОЧНЫХ ЗАПИСЕЙ (ПО ID)
+// 4. ХУКИ ОДИНОЧНЫХ ЗАПИСЕЙ (ПО ID)
 // ==========================================
 
 export const useRouteById = (id: string | undefined) => {
@@ -182,7 +172,6 @@ export const useRouteById = (id: string | undefined) => {
     queryKey: ['routes', id],
     queryFn: async () => {
       if (!id) throw new Error('ID is required');
-
       const localRoute = getLocalRoutes().find(r => r.id === id);
 
       try {
@@ -195,7 +184,6 @@ export const useRouteById = (id: string | undefined) => {
           if (localRoute) return localRoute;
           throw new Error('No data received from server and no local fallback');
         }
-
         return mergeSingleItem(localRoute, serverData);
       } catch (error) {
         if (localRoute) return localRoute;
@@ -212,7 +200,6 @@ export const useTourById = (id: string | undefined) => {
     queryKey: ['tours', id],
     queryFn: async () => {
       if (!id) throw new Error('ID is required');
-
       const localTour = getLocalTours().find(r => r.id === id);
 
       try {
@@ -225,10 +212,38 @@ export const useTourById = (id: string | undefined) => {
           if (localTour) return localTour;
           throw new Error('No data received from server and no local fallback');
         }
-
         return mergeSingleItem(localTour, serverData);
       } catch (error) {
         if (localTour) return localTour;
+        throw error;
+      }
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+// 🔥 НОВОЕ: хук для получения одной конкретной точки по ID
+export const usePointById = (id: string | undefined) => {
+  return useQuery<AppRouteUnit, ApiError>({
+    queryKey: ['points', id],
+    queryFn: async () => {
+      if (!id) throw new Error('ID is required');
+      const localPoint = getLocalPoints().find(p => p.point_id === id);
+      
+      try {
+        const response = await api.get<AppRouteUnit>(`/api2.php?type=points&id=${id}`);
+        const serverData = unwrapResponse(response);
+        
+        if (!serverData || typeof serverData !== 'object') {
+          if (localPoint) return localPoint;
+          throw new Error('No data received from server and no local fallback');
+        }
+
+        // Простое слияние для точки
+        return { ...localPoint, ...serverData, detail: serverData.detail || localPoint?.detail } as AppRouteUnit;
+      } catch (error) {
+        if (localPoint) return localPoint;
         throw error;
       }
     },
@@ -336,6 +351,7 @@ const usePointDetailByKind = (
         const detail = extractDetail(point);
         if (detail) return detail;
       }
+      const response = await api.get<PointDetail>(`/api2.php?type=tour&routeId=${routeId}&pointIndex=${pointIndex}`);
 
       // 2. Fallback: запрос к тому же эндпоинту points с фильтром по point_id
       const response = await api.get(`/api2.php?type=points&route_id=${routeId}&point_id=${pointId}`);
@@ -364,8 +380,8 @@ export interface BookingData {
   tourId: string;
   fullName: string;
   phone: string;
-  date: string;    // YYYY-MM-DD
-  time: string;    // HH:MM
+  date: string;
+  time: string;
 }
 
 export interface BookingResponse {
@@ -378,7 +394,6 @@ export const useBookTour = () => {
   return useMutation<BookingResponse, Error, BookingData>({
     mutationFn: async (data: BookingData) => {
       try {
-        // Отправляем POST-запрос
         const response = await api.post('/api2.php?type=booking', data);
         const result = unwrapResponse(response);
 
