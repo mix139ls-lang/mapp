@@ -1,32 +1,46 @@
 // types.ts
+
+/**
+ * Единая сущность "точка" (объединяет старые структуры Point / Unit).
+ * Правила полей:
+ *  - title/name -> name
+ *  - id/point_id -> id
+ *  - full_name и name остаются двумя разными полями
+ */
+export interface Point {
+  id?: string;            // был "id" / "point_id"
+  lat: number;
+  lon: number;
+  name?: string;          // был "title" / "name"
+  description?: string;
+  full_name?: string;     // отдельное поле (не сливается с name)
+  text?: string;          // из старой PointDetail
+  image?: string;         // из старой PointDetail
+  audioUrl?: string;      // из старой PointDetail
+  detail?: PointDetail;   // Заменяет detailId. Если есть — показываем кнопку.
+}
+
+/** Детали точки (подсказка в баллоне карты, экран деталей) */
 export interface PointDetail {
+  id?: string;
   title: string;
   text: string;
   image: string | null;
   audioUrl?: string | null;
 }
 
-export interface RoutePoint {
-  lat: number;
-  lon: number;
-  title: string;
-  description: string;
-  detail?: PointDetail; // Заменяет detailId. Если есть — показываем кнопку.
-}
-// Добавьте новый тип
 export interface TourTimeSlot {
   date: string;      // Формат "YYYY-MM-DD"
   times: string[];   // Массив доступных времён, например ["10:00", "14:00", "18:00"]
 }
 
-// Расширьте тип AppRoute (или создайте отдельный Tour)
 export interface AppRoute {
   id: string;
   name: string;
   description: string;
   image?: string;
-  points: RoutePoint[];
-  availableSlots?: TourTimeSlot[]; // 👈 НОВОЕ ПОЛЕ
+  points: Point[];
+  availableSlots?: TourTimeSlot[];
 }
 
 export interface ApiError {
@@ -71,9 +85,10 @@ export const routesData: AppRoute[] = [
     description: 'Кремль, Красная площадь и Зарядье',
     points: [
       { 
+        id: 'p1-1',
         lat: 55.75179553031923, 
         lon: 37.620515646495605, 
-        title: 'Московский Кремль', 
+        name: 'Московский Кремль', 
         description: 'Главная крепость России (точка у Боровицкой площади)',
         detail: {
           title: 'Московский Кремль',
@@ -83,9 +98,10 @@ export const routesData: AppRoute[] = [
         }
       },
       { 
+        id: 'p1-2',
         lat: 55.75355628837991, 
         lon: 37.622575583019035, 
-        title: 'Красная площадь', 
+        name: 'Красная площадь', 
         description: 'Сердце Москвы (точка со стороны улицы Варварка)',
         detail: {
           title: 'Красная площадь',
@@ -94,8 +110,14 @@ export const routesData: AppRoute[] = [
         }
       },
       { 
+        id: 'p1-3',
         lat: 55.74989538720536, 
         lon: 37.62868079788458, 
+<<<<<<< HEAD
+        name: 'Парк Зарядье', 
+        description: 'Современный парк с парящим мостом (точка на Москворецкой набережной)'
+        // Свойство detail отсутствует -> кнопки не будет
+=======
         title: 'Парк Зарядье', 
         description: 'Современный парк с парящим мостом (точка на Москворецкой набережной)',
         detail: {
@@ -103,11 +125,13 @@ export const routesData: AppRoute[] = [
           text: 'На этом месте, в древнейшем районе московского посада, некогда располагались Английское посольство, царская резиденция и трущобы. В XX веке здесь стояла гостиница «Россия» — крупнейшая в мире. После её сноса территория долго пустовала, пока в 2014 году не началось строительство парка по проекту бюро Diller Scofidio + Renfro и Hargreaves Associates. Парк открылся 9 сентября 2017 года. Его главный символ — 70-метровый «Парящий мост», консольно нависающий над Москвой-рекой. На территории воссозданы четыре природные зоны России — от тундры до степи, а под «Стеклянной корой» круглый год поддерживается тёплый микроклимат. В 2018 году журнал Time включил «Зарядье» в список 100 лучших мест мира [citation:15].',
           image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Novodevichy_Ponds_Park.jpg/800px-Novodevichy_Ponds_Park.jpg'
         }
+>>>>>>> main
       },
       { 
+        id: 'p1-4',
         lat: 55.752307383808194, 
         lon: 37.624093927925124, 
-        title: 'Храм Василия Блаженного', 
+        name: 'Храм Василия Блаженного', 
         description: 'Всемирно известный памятник русской архитектуры',
         detail: {
           title: 'Храм Василия Блаженного',
@@ -116,9 +140,10 @@ export const routesData: AppRoute[] = [
         }
       },
       { 
+        id: 'p1-5',
         lat: 55.754864054712456, 
         lon: 37.6186128529989, 
-        title: 'Государственный исторический музей', 
+        name: 'Государственный исторический музей', 
         description: 'Крупнейший национальный исторический музей России',
         detail: {
           title: 'Государственный исторический музей',
@@ -134,9 +159,10 @@ export const routesData: AppRoute[] = [
     description: 'поселок',
     points: [
       { 
+        id: 'p2-1',
         lat: 54.63008244837772, 
         lon: 20.884003954642065, 
-        title: 'Завод тех тюб', 
+        name: 'Завод тех тюб', 
         description: 'большое предприятие',
         detail: {
           title: '11111-11111',
@@ -145,9 +171,10 @@ export const routesData: AppRoute[] = [
         }
       },
       { 
+        id: 'p2-2',
         lat: 54.629029903282024, 
         lon: 20.884425437697747, 
-        title: 'Перекресток', 
+        name: 'Перекресток', 
         description: 'опасный',
         detail: {
           title: '22222-22222',
@@ -156,9 +183,10 @@ export const routesData: AppRoute[] = [
         }
       },
       { 
+        id: 'p2-3',
         lat: 54.626963210931706, 
         lon: 20.88974552396049, 
-        title: 'Детский сад', 
+        name: 'Детский сад', 
         description: 'красивый',
         detail: {
           title: '33333-33333',

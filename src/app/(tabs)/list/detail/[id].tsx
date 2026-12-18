@@ -7,13 +7,13 @@ import { PlayerBar } from '../../../components/PlayerBar';
 import { usePlayer } from '../../../components/PlayerContext';
 
 export default function DetailScreen() {
-  const { id, pointIndex } = useLocalSearchParams<{ id: string; pointIndex: string }>();
+  const { id, pointId } = useLocalSearchParams<{ id: string; pointId: string }>();
   
   const { data: route, isLoading, isError, error } = useRouteById(id);
 
   const { play, currentId, isPlaying, mode } = usePlayer();
 
-  console.log('DetailScreen', route, id, pointIndex);
+  console.log('DetailScreen', route, id, pointId);
 
   const active = currentId === id && isPlaying;
   if (isLoading) {
@@ -33,8 +33,7 @@ export default function DetailScreen() {
     );
   }
 
-  const index = parseInt(pointIndex, 10);
-  const point = route.points[index];
+  const point = route.points.find((p) => p.id === pointId);
   const info = point?.detail;
   console.log('DetailScreen info', JSON.stringify(info));
 

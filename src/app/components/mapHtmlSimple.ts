@@ -34,7 +34,7 @@ export const generateSimpleMapHtml = (apiKey: string, routeData: AppRoute): stri
 
             const placemark = new ymaps.Placemark(
               [point.lat, point.lon],
-              { hintContent: point.title }, // Всплывающая подсказка при нажатии/удержании
+              { hintContent: point.name }, // Всплывающая подсказка при нажатии/удержании
               { 
                 preset: 'islands#blueHomeIcon',
                 iconColor: color
