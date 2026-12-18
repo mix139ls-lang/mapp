@@ -34,6 +34,35 @@ export interface ApiError {
   status?: number;
 }
 
+export interface UnitDetail {
+  title: string;
+  text: string;
+  audioUrl?: string | null;
+  image?: string;
+}
+
+// 🔥 1. ОБНОВЛЕННЫЙ ИНТЕРФЕЙС
+export interface AppRouteUnit {
+  point_id: string;       // Основной идентификатор
+  short_name: string;
+  full_name: string;
+  description: string;
+  full_description: string;
+  address: string;
+  lat: string;           // В JSON приходит как строка. Требует parseFloat() при использовании
+  lon: string;           // В JSON приходит как строка. Требует parseFloat() при использовании
+  image: string;
+  url: string;
+  
+  // Опциональное поле для совместимости с логикой плеера/деталей
+  detail?: UnitDetail;   
+}
+
+// 🔥 2. ЗАГРУЗКА ЛОКАЛЬНЫХ ДАННЫХ ИЗ НОВОГО ФАЙЛА
+import localUnitsJson from '../data/points.json';
+export const unitsData: AppRouteUnit[] = localUnitsJson.filter((item) => !!item.lat ).map(item => ({...item, full_description: ''})) as AppRouteUnit[];
+
+
 // data.ts
 export const routesData: AppRoute[] = [
 {

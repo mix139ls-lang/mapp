@@ -8,8 +8,7 @@ export default function ListStackLayout() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="t_map/[id]" />
-      <Stack.Screen name="t_detail/[id]" />
+      <Stack.Screen name="p_detail/[id]" />
     </Stack>
   );
 }
