@@ -1,14 +1,15 @@
+import HeaderCustom from '@/app/components/HeaderCustom';
+import { styles } from '@/app/styles';
 import { YANDEX_API_KEY } from '@/settings';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {ActivityIndicator, Alert, Text, TouchableOpacity, View} from 'react-native'; // Linking убран, так как он не обязателен для базового функционала
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native'; // Linking убран, так как он не обязателен для базового функционала
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useRouteById } from '../../../../hooks/useRoutes';
 import { generateMapHtml } from '../../../components/mapHtml';
 import { usePlayer } from '../../../components/PlayerContext';
 import { ProximityToast } from '../../../components/ProximityToast';
-import { styles } from '@/app/styles';
 
 const PROXIMITY_THRESHOLD_METERS = 50;
 
@@ -145,6 +146,7 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
+      <HeaderCustom title={route.name} showBackButton={true}></HeaderCustom>
       <ProximityToast message={toastMessage} />
 
       <WebView
@@ -186,9 +188,6 @@ export default function MapScreen() {
         </View>
       )}
 
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-        <Text style={styles.backButtonText}>← Назад</Text>
-      </TouchableOpacity>
     </View>
   );
 }

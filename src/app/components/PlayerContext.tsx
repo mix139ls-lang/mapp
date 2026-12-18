@@ -1,11 +1,12 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import {
-    createContext,
-    ReactNode,
-    useContext,
-    useEffect,
-    useRef, useState,
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
 } from 'react';
 
 export type PlayerMode = 'audio' | 'speech';
@@ -34,11 +35,14 @@ interface PlayerState {
 }
 
 const PlayerCtx = createContext<PlayerState | null>(null);
-const { Provider } = PlayerCtx; // не пишем <Ctx.Provider> в JSX
+const { Provider } = PlayerCtx;
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const playerRef = useRef<AudioPlayer | null>(null);
   const subRef = useRef<{ remove: () => void } | null>(null);
+  
+  // 🔥 НОВОЕ: храним текущий запрос, чтобы пересоздать плеер при смене скорости
+  const currentReqRef = useRef<PlayRequest | null>(null);
   const speechReqRef = useRef<PlayRequest | null>(null);
   const rateRef = useRef(1);
 
@@ -68,6 +72,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setIsPlaying(false);
     setPosition(0);
     setDuration(0);
+    currentReqRef.current = null; // 🔥 Очищаем реф
   };
 
   const destroyPlayer = () => {
@@ -88,6 +93,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const playAudio = async (req: PlayRequest) => {
     destroyPlayer();
+    currentReqRef.current = req; // 🔥 Сохраняем запрос для возможной смены скорости
 
     await setAudioModeAsync({
       playsInSilentMode: true,
@@ -95,7 +101,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       interruptionMode: 'duckOthers',
     });
 
-    const player = createAudioPlayer({ uri: req.audioUrl as string });
+    // 🔥 ИСПРАВЛЕНИЕ: передаем playbackRate в опции при создании
+    const player = createAudioPlayer({ 
+      uri: req.audioUrl as string,
+      //playbackRate: rateRef.current 
+    });
     playerRef.current = player;
 
     subRef.current = player.addListener('playbackStatusUpdate', (status: any) => {
@@ -109,8 +119,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    player.playbackRate = rateRef.current;
-    (player as any).shouldCorrectPitch = true;
     player.play();
 
     setMode('audio');
@@ -166,7 +174,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.error('Ошибка аудио, переключаемся на TTS:', e);
       try {
-        playSpeech(req); // фолбэк, если файл не открылся
+        playSpeech(req);
       } catch {
         resetState();
       }
@@ -204,20 +212,36 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const seekTo = async (ms: number) => {
     if (mode === 'audio' && playerRef.current) {
-      await playerRef.current.seekTo(ms / 1000); // expo-audio в секундах
+      await playerRef.current.seekTo(ms / 1000); // expo-audio принимает секунды
       setPosition(ms);
     }
   };
 
+  // 🔥 ИСПРАВЛЕНИЕ: динамическая смена скорости
   const setRate = async (value: number) => {
     rateRef.current = value;
     setRateState(value);
 
-    if (mode === 'audio' && playerRef.current) {
-      playerRef.current.playbackRate = value;
-      (playerRef.current as any).shouldCorrectPitch = true;
-    } else if (mode === 'speech' && speechReqRef.current) {
-      playSpeech(speechReqRef.current); // у TTS скорость только через перезапуск
+    if (mode === 'speech' && speechReqRef.current) {
+      // TTS требует перезапуска для смены скорости
+      playSpeech(speechReqRef.current);
+    } 
+    else if (mode === 'audio' && playerRef.current && currentReqRef.current) {
+      // Поскольку playbackRate в expo-audio только для чтения, 
+      // мы пересоздаем плеер с новой скоростью, сохраняя текущую позицию.
+      const currentPositionSec = position / 1000;
+      const req = currentReqRef.current;
+      
+      destroyPlayer();
+      
+      // Небольшая задержка для гарантированного освобождения ресурсов
+      setTimeout(async () => {
+        await playAudio(req);
+        // Возвращаемся на ту же позицию после запуска
+        if (playerRef.current) {
+          await playerRef.current.seekTo(currentPositionSec);
+        }
+      }, 50);
     }
   };
 

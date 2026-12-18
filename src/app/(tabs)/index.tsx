@@ -1,5 +1,6 @@
-import {SafeAreaView, ScrollView, Text, View} from 'react-native';
 import { styles } from '@/app/styles';
+import { ScrollView, Text, View } from 'react-native';
+import HeaderCustom from '../components/HeaderCustom';
 
 // Описание возможностей приложения — вынесено в данные,
 // чтобы текст было легко читать и обновлять
@@ -35,14 +36,8 @@ const FEATURES = [
 
 export default function IndexScreen() {
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Информация</Text>
-        <Text style={styles.headerSubtitle}>
-          Это карманный гид по городу: слушайте аудиоэкскурсии во время самостоятельной
-          прогулки или записывайтесь на туры с нашими экскурсоводами.
-        </Text>
-      </View>
+    <View style={styles.container}>
+      <HeaderCustom title='Информация' subTitle='Это карманный гид по городу: слушайте аудиоэкскурсии во время самостоятельной прогулки или записывайтесь на туры с нашими экскурсоводами.'></HeaderCustom>
 
       <ScrollView
         style={styles.scroll}
@@ -65,6 +60,6 @@ export default function IndexScreen() {
 
         <Text style={styles.footerText}>Хорошей прогулки! 🏛️✨</Text>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

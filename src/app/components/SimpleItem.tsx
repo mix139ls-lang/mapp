@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
-import {Text, TouchableOpacity} from 'react-native';
-import type { AppRoute } from '../../data/routes';
 import { styles } from '@/app/styles';
+import { router } from 'expo-router';
+import { Text, TouchableOpacity } from 'react-native';
+import type { AppRoute } from '../../data/routes';
 
 interface SimpleItemProps {
   item: AppRoute;
@@ -10,7 +10,7 @@ interface SimpleItemProps {
 export default function SimpleItem({ item }: SimpleItemProps) {
   return (
     <TouchableOpacity
-      style={styles.simpleCard}
+      style={styles.card}
       activeOpacity={0.7}
       onPress={() => router.push(`/list/map/${item.id}`)}
     >
