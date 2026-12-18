@@ -281,6 +281,10 @@ const usePoints = (
   });
 };
 
+/**
+ * Публичные хуки точек — тонкие обёртки над ЕДИНСТВЕННЫМ `usePoints`.
+ * Реализация не дублируется: различается только источник локальных данных.
+ */
 export const useRoutePoints = (routeId: string | undefined) =>
   usePoints('routes', routeId, getLocalRoutes);
 
